@@ -114,6 +114,10 @@ input[type=range]{padding:0;border:none;accent-color:var(--amber);margin:12px 0 
 .form-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;}
 .form-chip{padding:5px 10px;border-radius:999px;border:1px solid var(--line-2);background:transparent;color:var(--text-2);font:inherit;font-size:12.5px;font-weight:500;cursor:pointer;}
 .form-chip:hover,.form-chip.on{border-color:var(--cyan);color:var(--cyan);background:rgba(62,230,245,.08);}
+.looks{display:flex;align-items:center;gap:10px;margin-top:10px;}
+.looks .form-chips{margin-top:0;}
+.looks-label{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--text-3,var(--text-2));}
+.look-select{max-width:220px;}
 .form-info p{margin:0 0 8px;font-size:14px;line-height:1.5;color:var(--text-2);}
 .form-info p:last-child{margin-bottom:0;}
 .form-info strong{color:var(--text);}

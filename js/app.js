@@ -90,7 +90,7 @@ const iconOf = p => p?.sprites?.front_default || '';
 // ---------------------------------------------------------------- specimen state
 // poke = the scanned form, eggPoke = the form that hatches (egg moves live there in PokeAPI)
 const current = { poke: null, species: null, baseForm: null, eggPoke: null, baseVarieties: [], varieties: [] };
-const curLabel = () => current.poke ? F.formLabel(current.poke.name, current.species.name) : '';
+const curLabel = () => current.poke ? F.formLabel(current.poke.name, current.species.name) + (current.lookName ? ` (${current.lookName})` : '') : '';
 const breedableVarieties = sp => {
   const v = sp.varieties.filter(x => x.is_default || F.isBreedableForm(x.pokemon.name)).map(x => ({ name: x.pokemon.name, def: x.is_default }));
   v.sort((a, b) => b.def - a.def);
@@ -148,6 +148,7 @@ async function scan(query) {
     const species = await PokeAPI.species(poke.species.url);
     const baseForm = await PokeAPI.baseForm(species);
     const baseSpecies = baseForm === species.name ? species : await PokeAPI.species(baseForm).catch(() => species);
+    Object.assign(current, { look: null, lookArt: '', lookIcon: '', lookName: '' });
     Object.assign(current, { poke, species, baseForm, varieties: breedableVarieties(species), baseVarieties: breedableVarieties(baseSpecies) });
     // Egg moves live on the form that hatches (e.g. Alolan Ninetales → Alolan Vulpix).
     const target = hatchInfo().withStone.form;
@@ -174,7 +175,7 @@ function renderSpecimen() {
   const { poke, species, baseForm } = current;
   const st = statsOf(poke);
   const types = poke.types.map(t => t.type.name);
-  const art = spriteOf(poke);
+  const art = current.lookArt || spriteOf(poke);
   const groups = species.egg_groups.map(e => e.name);
   $('poke-display').innerHTML = `<div class="poke-head">
       ${art ? `<img src="${esc(art)}" alt="${esc(pretty(poke.name))}">` : ''}
@@ -182,7 +183,7 @@ function renderSpecimen() {
       <div class="poke-id">#${String(species.id).padStart(4, '0')}</div>
       <div class="types">${types.map(t => `<span class="type type-${esc(t)}">${esc(t)}</span>`).join('')}</div></div>
     </div>${current.varieties.length > 1 ? `<div class="form-chips" role="group" aria-label="Forms">${current.varieties.map(v =>
-      `<button type="button" class="form-chip${v === poke.name ? ' on' : ''}" data-scan="${esc(v)}">${esc(F.formLabel(v, species.name))}</button>`).join('')}</div>` : ''}`;
+      `<button type="button" class="form-chip${v === poke.name ? ' on' : ''}" data-scan="${esc(v)}">${esc(F.formLabel(v, species.name))}</button>`).join('')}</div>` : ''}${looksHTML()}`;
   $('specimen-details').hidden = false;
 
   const breedable = !groups.includes('no-eggs');
@@ -211,6 +212,30 @@ function renderSpecimen() {
   renderFormInfo();
   render0IV(st);
   renderEggLog();
+}
+
+// Looks-only forms (Shellos East/West, Flabébé colours, Vivillon patterns…): PokéAPI "pokemon-form" entries.
+const lookLabel = name => pretty(String(name).startsWith(current.poke.name + '-') ? name.slice(current.poke.name.length + 1) : name);
+function looksHTML() {
+  const looks = (current.poke.forms || []).map(f => f.name);
+  if (looks.length < 2) return '';
+  const on = current.look || looks[0];
+  const inner = looks.length > 10
+    ? `<select class="look-select" data-looks aria-label="Look">${looks.map(n => `<option value="${esc(n)}"${n === on ? ' selected' : ''}>${esc(lookLabel(n))}</option>`).join('')}</select>`
+    : looks.map(n => `<button type="button" class="form-chip look${n === on ? ' on' : ''}" data-look="${esc(n)}">${esc(lookLabel(n))}</button>`).join('');
+  return `<div class="looks"><span class="looks-label">Look</span><div class="form-chips">${inner}</div></div>`;
+}
+async function setLook(name) {
+  try {
+    const f = await PokeAPI.get('pokemon-form/' + name, { persist: true });
+    current.look = name;
+    current.lookArt = f.sprites?.other?.['official-artwork']?.front_default || f.sprites?.other?.home?.front_default || f.sprites?.front_default || '';
+    current.lookIcon = f.sprites?.front_default || '';
+    const en = (f.form_names || []).find(x => x.language.name === 'en');
+    current.lookName = en ? en.name : lookLabel(name);
+    renderSpecimen();
+    addLog('Look: ' + curLabel());
+  } catch (e) { toast('Could not load that look: ' + e.message); }
 }
 
 /** Plain-English form advice for the scanned Pokémon in the current game. */
@@ -785,7 +810,7 @@ function renderTeam() {
 const saveTeam = () => { try { localStorage.setItem(TEAM_KEY, JSON.stringify(team)); } catch { /* ignore */ } };
 function saveToSlot(i) {
   if (!current.species) { toast('Scan a Pokémon first, then click a slot to save it'); return; }
-  team[i] = { species: current.poke.name, label: curLabel(), sprite: iconOf(current.poke), plan: planSnapshot(), game: game.id };
+  team[i] = { species: current.poke.name, label: curLabel(), sprite: current.lookIcon || iconOf(current.poke), plan: planSnapshot(), game: game.id };
   activeSlot = i; saveTeam(); renderTeam();
   addLog('Project saved to slot ' + (i + 1) + ': ' + curLabel()); toast('Saved to slot ' + (i + 1));
 }
@@ -921,7 +946,11 @@ function init() {
   $('team-bar').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); teamClick(e); } });
 
   onSubmit('scan-form', () => scan($('poke-search').value));
-  $('poke-display').addEventListener('click', e => { const b = e.target.closest('[data-scan]'); if (b) scan(b.dataset.scan); });
+  $('poke-display').addEventListener('click', e => {
+    const l = e.target.closest('[data-look]'); if (l) { setLook(l.dataset.look); return; }
+    const b = e.target.closest('[data-scan]'); if (b) scan(b.dataset.scan);
+  });
+  $('poke-display').addEventListener('change', e => { if (e.target.matches('[data-looks]')) setLook(e.target.value); });
   $('egg-moves-list').addEventListener('click', e => { const li = e.target.closest('li[data-move]'); if (li) { switchView('eggmoves'); runDonorFinder(li.dataset.move); } });
 
   onSubmit('quick-form', quickPlan);
