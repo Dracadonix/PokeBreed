@@ -32,7 +32,10 @@ const BIBLE = [
     c: ['OUTSPEED: target_speed + 1', 'TIE: target_speed (coin flip)', 'UNDERCUT_TR: target_speed - 1'] },
   { h: '§ 11 — POST-HATCH CORRECTIONS',
     t: 'Hyper Training with Bottle Caps makes a stat behave as if its IV were 31 (Lv100 in Sun/Moon, Ultra Sun/Moon, Sword/Shield and Brilliant Diamond/Shining Pearl; Lv50 in Scarlet/Violet). It does not change the IV a parent passes on, and it can never make a stat 0. So breed your 0 IVs; Hyper Train your 31s if you run out of patience.',
-    c: ['HYPER_TRAIN: effective_IV → 31 (cannot lower)', 'BREEDING_USES: real_IV'] }
+    c: ['HYPER_TRAIN: effective_IV → 31 (cannot lower)', 'BREEDING_USES: real_IV'] },
+  { h: '§ 12 — REGIONAL FORM INHERITANCE',
+    t: 'An egg hatches as the form native to the game you breed in: Alolan in Sun/Moon and Ultra Sun/Moon, Galarian in Sword/Shield, Paldean in Scarlet/Violet. Anything with no local form hatches in its standard form, so a Hisuian Growlithe bred in Scarlet/Violet gives a normal Growlithe. To keep a foreign form, the parent with that form holds an Everstone, male or female. That Everstone also passes its nature, so the form parent must carry the nature you want (or use a Mint later). Regional evolutions like Perrserker or Overqwil count as their region\'s form. Forms that only exist further up the line (Alolan Raichu, Hisuian Typhlosion, Hisuian Decidueye) can\'t hatch at all: the egg is the standard baby. In Scarlet/Violet, Kantonian Tauros gives Combat Breed unless it holds an Everstone. White-Striped Basculin or Basculegion as the mother always gives White-Striped Basculin.',
+    c: ['EGG_FORM = parent.holds(EVERSTONE) ? parent.form : (game.native_form ?? standard_form)', 'EVERSTONE: locks form AND nature on the same parent', 'EVOLUTION_ONLY_FORMS: cannot hatch'] }
 ];
 
 const PROTOCOLS = {

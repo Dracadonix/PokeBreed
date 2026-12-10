@@ -111,6 +111,12 @@ input[type=range]{padding:0;border:none;accent-color:var(--amber);margin:12px 0 
 /* ---------- specimen (left) ---------- */
 .specimen{margin-top:14px;}
 .poke-head{display:flex;gap:14px;align-items:center;}
+.form-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;}
+.form-chip{padding:5px 10px;border-radius:999px;border:1px solid var(--line-2);background:transparent;color:var(--text-2);font:inherit;font-size:12.5px;font-weight:500;cursor:pointer;}
+.form-chip:hover,.form-chip.on{border-color:var(--cyan);color:var(--cyan);background:rgba(62,230,245,.08);}
+.form-info p{margin:0 0 8px;font-size:14px;line-height:1.5;color:var(--text-2);}
+.form-info p:last-child{margin-bottom:0;}
+.form-info strong{color:var(--text);}
 .poke-head img{width:96px;height:96px;object-fit:contain;background:radial-gradient(circle,rgba(62,230,245,.12),transparent 70%);border-radius:50%;flex-shrink:0;}
 .poke-name{font-size:22px;font-weight:700;line-height:1.2;}
 .poke-id{font-family:var(--mono);color:var(--muted);font-size:13px;margin-bottom:6px;}

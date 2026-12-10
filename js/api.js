@@ -74,6 +74,17 @@ const PokeAPI = (() => {
     return names;
   }
 
+  /** Every Pokémon name including regional and alternate forms (persisted). */
+  async function pokemonIndex() {
+    const key = BASE + 'pokemon?limit=2000#names';
+    const cached = lsGet(key);
+    if (cached) return cached;
+    const data = await get('pokemon?limit=2000');
+    const names = data.results.map(r => r.name);
+    lsSet(key, names);
+    return names;
+  }
+
   /** Walks the evolution chain to find the stage that hatches from eggs. */
   async function baseForm(speciesData) {
     if (!speciesData.evolution_chain) return speciesData.name;
@@ -97,5 +108,5 @@ const PokeAPI = (() => {
     return out;
   }
 
-  return { get, pokemon, species, move, eggGroup, speciesIndex, baseForm, pool, slug };
+  return { get, pokemon, species, move, eggGroup, speciesIndex, pokemonIndex, baseForm, pool, slug };
 })();

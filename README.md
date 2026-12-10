@@ -13,7 +13,7 @@ A Pokémon breeding suite that runs entirely in the browser. No build step, no s
 | **Odds Lab** | Exact per-egg probability for your real parents: IVs, nature, ability, gender, shiny, eggs needed for 50% / 90%. |
 | **IV Checker** | IV ranges from a stat screen (level, nature, EVs). |
 | **Parent Box** | Save your breeding stock, send parents to the Odds Lab, export or import as JSON. |
-| **Bible + Elder Council** | Protocols, 11 doctrines, and Professors Oak, Elm, Birch and Rowan with advice about the Pokémon you scanned. |
+| **Bible + Elder Council** | Protocols, 12 doctrines, and Professors Oak, Elm, Birch and Rowan with advice about the Pokémon you scanned. |
 | **Shiny tab + station log** | Masuda tracker with odds per egg and so far, plus a timestamped station log. |
 
 Games covered: X/Y, ORAS, Sun/Moon, Ultra Sun/Moon, Sword/Shield, Brilliant Diamond/Shining Pearl, Scarlet/Violet (Gen 6+ breeding rules).

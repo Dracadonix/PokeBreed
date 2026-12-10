@@ -6,6 +6,7 @@
 (() => {
 'use strict';
 const M = window.Mechanics;
+const F = window.Forms;
 const $ = id => document.getElementById(id);
 const STATS = M.STAT_KEYS;
 const STAT_NAMES = { hp: 'HP', atk: 'Atk', def: 'Def', spa: 'Sp. Atk', spd: 'Sp. Def', spe: 'Speed' };
@@ -88,7 +89,19 @@ const iconOf = p => p?.sprites?.front_default || '';
 
 // ---------------------------------------------------------------- specimen state
 // poke = the scanned form, eggPoke = the form that hatches (egg moves live there in PokeAPI)
-const current = { poke: null, species: null, baseForm: null, eggPoke: null };
+const current = { poke: null, species: null, baseForm: null, eggPoke: null, baseVarieties: [], varieties: [] };
+const curLabel = () => current.poke ? F.formLabel(current.poke.name, current.species.name) : '';
+const breedableVarieties = sp => {
+  const v = sp.varieties.filter(x => x.is_default || F.isBreedableForm(x.pokemon.name)).map(x => ({ name: x.pokemon.name, def: x.is_default }));
+  v.sort((a, b) => b.def - a.def);
+  return v.map(x => x.name);
+};
+/** Which form hatches from the scanned Pokémon in the current game, with and without an Everstone on it. */
+function hatchInfo(mother = true) {
+  const base = { game: game.id, parent: current.poke.name, baseSpecies: current.baseForm, baseVarieties: current.baseVarieties, mother };
+  return { withStone: F.eggForm({ ...base, everstone: true }), without: F.eggForm({ ...base, everstone: false }) };
+}
+const hatchLabel = form => F.formLabel(form, current.baseForm);
 
 function eggMovesFor(g = game) {
   const src = current.eggPoke || current.poke;
@@ -111,26 +124,42 @@ async function loadPokemon(slug) {
   }
 }
 
+async function resolveFormQuery(query) {
+  const f = F.parseFormQuery(query);
+  if (!f) return PokeAPI.slug(query);
+  const sp = await PokeAPI.species(f.species);
+  const v = sp.varieties.map(x => x.pokemon.name).find(n => F.regionOf(n) === f.region);
+  if (!v) throw new Error(`${pretty(f.species)} has no ${F.REGIONS[f.region]} form.`);
+  return v;
+}
+
 async function scan(query) {
   query = String(query || '').trim();
   if (!query) return null;
-  const slug = PokeAPI.slug(query);
-  if (current.poke && (current.poke.name === slug || current.species?.name === slug || String(current.poke.id) === slug)) return current;
+  let slug;
+  try { slug = await resolveFormQuery(query); }
+  catch (e) { toast(/Not found/.test(e.message) ? `No Pokémon called "${query}".` : e.message); addLog('Error: ' + e.message); return null; }
+  if (current.poke && (current.poke.name === slug || String(current.poke.id) === slug
+    || (current.species?.name === slug && current.poke.name === current.varieties[0]))) return current;
   addLog('Scanning ' + slug);
   $('poke-display').innerHTML = loadingHTML('Scanning ' + query + '…');
   try {
     const poke = await loadPokemon(slug);
     const species = await PokeAPI.species(poke.species.url);
     const baseForm = await PokeAPI.baseForm(species);
+    const baseSpecies = baseForm === species.name ? species : await PokeAPI.species(baseForm).catch(() => species);
+    Object.assign(current, { poke, species, baseForm, varieties: breedableVarieties(species), baseVarieties: breedableVarieties(baseSpecies) });
+    // Egg moves live on the form that hatches (e.g. Alolan Ninetales → Alolan Vulpix).
+    const target = hatchInfo().withStone.form;
     let eggPoke = poke;
-    if (baseForm !== species.name) { try { eggPoke = await loadPokemon(baseForm); } catch { eggPoke = poke; } }
-    Object.assign(current, { poke, species, baseForm, eggPoke });
+    if (target !== poke.name) { try { eggPoke = await loadPokemon(target); } catch { eggPoke = poke; } }
+    current.eggPoke = eggPoke;
     renderSpecimen();
-    ['plan-species', 'em-species', 'iv-species'].forEach(id => { $(id).value = species.name; });
-    $('poke-search').value = species.name;
+    ['plan-species', 'em-species', 'iv-species'].forEach(id => { $(id).value = poke.name; });
+    $('poke-search').value = poke.name;
     refreshPlanMoves(); renderEmMoves(); loadIvBase();
     setOddsRatio(species.gender_rate);
-    addLog('Scan complete: ' + species.name + ' (#' + species.id + ')');
+    addLog('Scan complete: ' + curLabel() + ' (#' + species.id + ')');
     return current;
   } catch (e) {
     const msg = /Not found/.test(e.message) ? `No Pokémon called "${query}". Check the spelling.` : 'Could not reach PokéAPI: ' + e.message;
@@ -149,10 +178,11 @@ function renderSpecimen() {
   const groups = species.egg_groups.map(e => e.name);
   $('poke-display').innerHTML = `<div class="poke-head">
       ${art ? `<img src="${esc(art)}" alt="${esc(pretty(poke.name))}">` : ''}
-      <div><div class="poke-name">${esc(pretty(poke.name))}</div>
+      <div><div class="poke-name">${esc(curLabel())}</div>
       <div class="poke-id">#${String(species.id).padStart(4, '0')}</div>
       <div class="types">${types.map(t => `<span class="type type-${esc(t)}">${esc(t)}</span>`).join('')}</div></div>
-    </div>`;
+    </div>${current.varieties.length > 1 ? `<div class="form-chips" role="group" aria-label="Forms">${current.varieties.map(v =>
+      `<button type="button" class="form-chip${v === poke.name ? ' on' : ''}" data-scan="${esc(v)}">${esc(F.formLabel(v, species.name))}</button>`).join('')}</div>` : ''}`;
   $('specimen-details').hidden = false;
 
   const breedable = !groups.includes('no-eggs');
@@ -160,7 +190,7 @@ function renderSpecimen() {
   const breedText = !breedable ? '<span class="bad-text">Can\'t breed</span>'
     : groups.includes('ditto') ? 'Breeds with anything' : species.gender_rate === -1 ? '<span class="warn-text">Ditto only</span>' : '<span class="good-text">Yes</span>';
   $('breed-profile').innerHTML = [
-    ['Egg groups', esc(groupNames)], ['Gender', esc(genderText(species.gender_rate))], ['Hatches as', esc(pretty(baseForm))],
+    ['Egg groups', esc(groupNames)], ['Gender', esc(genderText(species.gender_rate))], ['Hatches as', esc(hatchLabel(hatchInfo().withStone.form))],
     ['Egg cycles', esc(species.hatch_counter ?? '—')], ['Can breed', breedText]
   ].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
 
@@ -178,8 +208,47 @@ function renderSpecimen() {
       ? 'The Hidden Ability passes 60% of the time if the female has it, or the non-Ditto parent when you breed with Ditto. A male with it bred to a female passes nothing.' + (game.notes.patch ? ' An Ability Patch can also add it after hatching.' : '')
       : 'No Hidden Ability.'}</p>`;
 
+  renderFormInfo();
   render0IV(st);
   renderEggLog();
+}
+
+/** Plain-English form advice for the scanned Pokémon in the current game. */
+function formAdvice() {
+  const { poke, species, baseForm } = current;
+  const label = curLabel();
+  const region = F.regionOf(poke.name);
+  const { withStone, without } = hatchInfo();
+  const lines = [];
+  let needStone = false, blocked = false;
+  if (region && !(F.GAME_REGIONS_PRESENT[game.id] || []).includes(region)) {
+    blocked = true;
+    lines.push(`<span class="bad-text">${esc(F.REGIONS[region])} forms aren't in ${esc(game.name)}</span>, so you can't breed ${esc(label)} there.`);
+  }
+  if (blocked) { /* nothing else applies */ }
+  else if (withStone.how === 'evo-only') {
+    lines.push(`<strong>${esc(label)}</strong> can't hatch from an egg. Eggs are <strong>${esc(hatchLabel(withStone.form))}</strong>, and the ${esc(F.REGIONS[region] || '')} form only comes from evolving in its home region's game or from a transfer.`);
+  } else if (withStone.how === 'white-striped') {
+    lines.push(`With this one as the mother, or bred with Ditto, every egg is <strong>White-Striped Basculin</strong>. No Everstone needed.`);
+  } else if (withStone.form === without.form) {
+    if (current.varieties.length > 1 || current.baseVarieties.length > 1 || region) {
+      const why = { native: `it's the local form in ${game.name}`, 'same-region': `it's the local form in ${game.name}`,
+        mother: 'the form passes from the mother, or the parent bred with Ditto', default: 'that is the standard form' }[without.how] || '';
+      lines.push(`Eggs hatch as <strong>${esc(hatchLabel(without.form))}</strong> on their own${why ? ' because ' + esc(why) : ''}.`);
+    }
+  } else {
+    needStone = true;
+    lines.push(`In ${esc(game.name)}, eggs hatch as <strong>${esc(hatchLabel(without.form))}</strong> unless the ${esc(label)} parent holds an <strong>Everstone</strong>. With it they're <strong>${esc(hatchLabel(withStone.form))}</strong>. It works on the male or the female.`);
+    lines.push('That same Everstone also passes this parent\'s nature, so give it the nature you want' + (game.notes.mints ? ' (or fix the nature with a Mint later).' : '.'));
+  }
+  const note = F.formNote(poke.name, species.name, baseForm);
+  if (note) lines.push(esc(note));
+  return { lines, needStone, blocked, withStone, without };
+}
+function renderFormInfo() {
+  const { lines } = formAdvice();
+  $('form-block').hidden = !lines.length;
+  $('form-info').innerHTML = lines.map(l => `<p>${l}</p>`).join('');
 }
 
 function render0IV(st) {
@@ -225,7 +294,7 @@ function refreshPlanMoves() {
   if (!current.poke) { box.innerHTML = ''; return; }
   const ems = eggMovesFor();
   for (const m of [...plan.moves]) if (!ems.includes(m)) plan.moves.delete(m);
-  $('plan-move-count').textContent = ems.length ? `(${ems.length} in ${game.name}, pick up to 4)` : `(${pretty(current.species.name)} has none in ${game.name})`;
+  $('plan-move-count').textContent = ems.length ? `(${ems.length} in ${game.name}, pick up to 4)` : `(${curLabel()} has none in ${game.name})`;
   box.innerHTML = ems.map(m => `<span class="move-chip${plan.moves.has(m) ? ' on' : ''}" data-move="${esc(m)}">${esc(pretty(m))}</span>`).join('');
 }
 function shinySetting(v) {
@@ -254,7 +323,9 @@ async function buildPlan() {
   const shiny = shinySetting($('plan-shiny').value);
   const moves = [...plan.moves];
   const groups = species.egg_groups.map(g => g.name);
-  const label = pretty(species.name), baseLabel = pretty(baseForm);
+  const label = curLabel();
+  const fa = formAdvice();
+  const baseLabel = hatchLabel(fa.withStone.form);
   const steps = [];
   addLog('Planning ' + species.name + ' ' + ivString(target.ivs));
 
@@ -264,7 +335,8 @@ async function buildPlan() {
   }
   const ha = poke.abilities.find(a => a.is_hidden);
   const warn = [];
-  if (!inGame()) warn.push(`${label} doesn't seem to be in ${game.name}. Switch the game at the top if that's wrong.`);
+  if (fa.blocked) warn.push(`${F.REGIONS[F.regionOf(poke.name)]} forms aren't in ${game.name}.`);
+  else if (!inGame()) warn.push(`${label} doesn't seem to be in ${game.name}. Switch the game at the top if that's wrong.`);
   if (target.ability === 'hidden' && !ha) warn.push(`${label} has no Hidden Ability.`);
   if (target.gender === 'female' && species.gender_rate === 0) warn.push(`${label} is male-only.`);
   if (target.gender === 'male' && species.gender_rate === 8) warn.push(`${label} is female-only.`);
@@ -288,6 +360,9 @@ async function buildPlan() {
   if (target.gender !== 'any') P.push(`You can't control gender. ${pretty(target.gender)} eggs come ${pct(M.genderProbability(target.gender, species.gender_rate), 1)} of the time.`);
   steps.push({ title: 'Pick the parents', html: `<ul>${P.map(l => `<li>${l}</li>`).join('')}</ul>` });
 
+  // form (regional and other alternate forms)
+  if (fa.lines.length) steps.push({ cls: fa.blocked || fa.withStone.how === 'evo-only' ? 'warn' : '', title: 'Get the right form', html: `<ul>${fa.lines.map(l => `<li>${l}</li>`).join('')}</ul>` });
+
   // 3. egg moves
   if (moves.length) {
     const rows = [];
@@ -305,7 +380,9 @@ async function buildPlan() {
   }
 
   // 4. items
-  const items = [target.nature ? `<strong>Everstone</strong> on the parent with a <strong>${esc(pretty(target.nature))}</strong> nature. The baby always gets that nature.` : "No Everstone needed: you didn't pick a nature.",
+  const items = [fa.needStone
+      ? `<strong>Everstone</strong> on the <strong>${esc(label)}</strong> parent. It locks in the form${target.nature ? ` and the nature, so that parent must be <strong>${esc(pretty(target.nature))}</strong>` : ' (and passes its nature)'}.`
+      : target.nature ? `<strong>Everstone</strong> on the parent with a <strong>${esc(pretty(target.nature))}</strong> nature. The baby always gets that nature.` : "No Everstone needed: you didn't pick a nature.",
     `<strong>Destiny Knot</strong> on the ${target.nature ? 'other' : 'either'} parent. The baby then inherits 5 of its 6 IVs from the parents instead of 3.`];
   if (game.notes.mints && target.nature) items.push("No parent with the right nature yet? Breed anyway and use a Mint later. It changes the stat boost, but not the nature shown.");
   steps.push({ title: 'Give them items', html: `<ul>${items.map(i => `<li>${i}</li>`).join('')}</ul>` });
@@ -362,6 +439,10 @@ async function quickPlan() {
   for (const w of words) if (GAME_WORDS[w]) { setGame(GAME_WORDS[w]); break; }
   const nameSet = new Set(speciesNames);
   let speciesName = null;
+  for (let i = 0; i < words.length - 1 && !speciesName; i++) {
+    const f = F.parseFormQuery(words[i] + ' ' + words[i + 1]);
+    if (f && nameSet.has(f.species)) speciesName = words[i] + ' ' + words[i + 1];
+  }
   for (let i = 0; i < words.length - 1 && !speciesName; i++) { const j = words[i] + '-' + words[i + 1]; if (nameSet.has(j)) speciesName = j; }
   const cand = words.filter(w => !STOP.has(w) && !M.NATURE_MAP[w] && !GAME_WORDS[w] && !/^\d+iv$/.test(w) && !/^\d+$/.test(w));
   if (!speciesName) speciesName = cand.find(w => nameSet.has(w)) || (nameSet.size ? null : cand[0]);
@@ -429,7 +510,7 @@ function renderEmMoves(selected) {
   if (!current.poke) return;
   const ems = eggMovesFor();
   box.innerHTML = ems.length ? ems.map(m => `<span class="move-chip${m === selected ? ' on' : ''}" data-move="${esc(m)}">${esc(pretty(m))}</span>`).join('')
-    : `<p class="empty">${esc(pretty(current.species.name))} has no egg moves in ${esc(game.name)}.</p>`;
+    : `<p class="empty">${esc(curLabel())} has no egg moves in ${esc(game.name)}.</p>`;
 }
 async function runDonorFinder(moveName) {
   renderEmMoves(moveName);
@@ -439,7 +520,7 @@ async function runDonorFinder(moveName) {
   try {
     const mirror = !!(game.notes.mirrorHerb && $('em-mirror').checked);
     const { list, truncated } = await findDonors(moveName, mirror);
-    if (!list.length) { out.innerHTML = `<div class="error">Nothing can pass ${esc(pretty(moveName))} to ${esc(pretty(current.species.name))} in ${esc(game.name)}.</div>`; return; }
+    if (!list.length) { out.innerHTML = `<div class="error">Nothing can pass ${esc(pretty(moveName))} to ${esc(curLabel())} in ${esc(game.name)}.</div>`; return; }
     out.innerHTML = `<div class="table-wrap"><table class="table"><thead><tr><th></th><th>Donor</th><th>How it learns ${esc(pretty(moveName))}</th><th>Gender</th><th></th></tr></thead><tbody>${
       list.map(d => `<tr><td>${d.sprite ? `<img src="${esc(d.sprite)}" alt="" loading="lazy">` : ''}</td><td><strong>${esc(pretty(d.name))}</strong>${d.same ? ' <span class="tag purple">same line</span>' : ''}</td>
         <td><span class="tag ${d.direct ? 'green' : 'amber'}">${esc(d.how)}</span></td><td>${esc(genderText(d.gender))}</td>
@@ -695,8 +776,8 @@ let activeSlot = -1;
 const planSnapshot = () => ({ ivs: { ...plan.ivs }, nature: $('plan-nature').value, ability: $('plan-ability').value, gender: $('plan-gender').value, shiny: $('plan-shiny').value, moves: [...plan.moves] });
 function renderTeam() {
   $('team-bar').innerHTML = team.map((t, i) => t
-    ? `<div class="team-slot filled${i === activeSlot ? ' active' : ''}" data-slot="${i}" role="button" tabindex="0" title="Load ${esc(pretty(t.species))}">
-        ${t.sprite ? `<img src="${esc(t.sprite)}" alt="">` : ''}<div style="min-width:0"><div class="ts-name">${esc(pretty(t.species))}</div>
+    ? `<div class="team-slot filled${i === activeSlot ? ' active' : ''}" data-slot="${i}" role="button" tabindex="0" title="Load ${esc(t.label || pretty(t.species))}">
+        ${t.sprite ? `<img src="${esc(t.sprite)}" alt="">` : ''}<div style="min-width:0"><div class="ts-name">${esc(t.label || pretty(t.species))}</div>
         <div class="ts-sub">${esc((t.plan && t.plan.nature ? pretty(t.plan.nature) + ' · ' : '') + (t.plan ? ivString(t.plan.ivs) : ''))}</div></div>
         <span class="ts-x" data-clear="${i}" title="Clear this slot" role="button" aria-label="Clear slot">✕</span></div>`
     : `<div class="team-slot" data-slot="${i}" role="button" tabindex="0">+ Slot ${i + 1}</div>`).join('');
@@ -704,9 +785,9 @@ function renderTeam() {
 const saveTeam = () => { try { localStorage.setItem(TEAM_KEY, JSON.stringify(team)); } catch { /* ignore */ } };
 function saveToSlot(i) {
   if (!current.species) { toast('Scan a Pokémon first, then click a slot to save it'); return; }
-  team[i] = { species: current.species.name, sprite: iconOf(current.poke), plan: planSnapshot(), game: game.id };
+  team[i] = { species: current.poke.name, label: curLabel(), sprite: iconOf(current.poke), plan: planSnapshot(), game: game.id };
   activeSlot = i; saveTeam(); renderTeam();
-  addLog('Project saved to slot ' + (i + 1) + ': ' + current.species.name); toast('Saved to slot ' + (i + 1));
+  addLog('Project saved to slot ' + (i + 1) + ': ' + curLabel()); toast('Saved to slot ' + (i + 1));
 }
 async function loadSlot(i) {
   const t = team[i]; if (!t) return;
@@ -776,9 +857,9 @@ function giveAdvice() {
   if (tips.length && adviceTurn % 2 === 1) {
     const [pre, grumble] = VOICE[currentProf];
     const tip = tips[Math.floor(adviceTurn / 2) % tips.length];
-    $('prof-quote').textContent = '"' + pre.replace('{name}', pretty(current.species.name)) + tip + '"';
+    $('prof-quote').textContent = '"' + pre.replace('{name}', curLabel()) + tip + '"';
     $('prof-grumble').textContent = 'Grumble: "' + grumble + '"';
-    addLog('Professor ' + pretty(currentProf) + ' analyzed ' + current.species.name);
+    addLog('Professor ' + pretty(currentProf) + ' analyzed ' + curLabel());
     return;
   }
   quoteIdx[currentProf] = (quoteIdx[currentProf] + 1) % COUNCIL[currentProf].quotes.length;
@@ -840,6 +921,7 @@ function init() {
   $('team-bar').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); teamClick(e); } });
 
   onSubmit('scan-form', () => scan($('poke-search').value));
+  $('poke-display').addEventListener('click', e => { const b = e.target.closest('[data-scan]'); if (b) scan(b.dataset.scan); });
   $('egg-moves-list').addEventListener('click', e => { const li = e.target.closest('li[data-move]'); if (li) { switchView('eggmoves'); runDonorFinder(li.dataset.move); } });
 
   onSubmit('quick-form', quickPlan);
@@ -913,10 +995,20 @@ function init() {
   addLog('Omni-Monolith online. Welcome back, Lime.');
   addLog('Elder Council: 4 professors at their stations');
   addLog('Bible loaded: ' + BIBLE.length + ' doctrines');
-  PokeAPI.speciesIndex().then(names => {
+  PokeAPI.speciesIndex().then(async names => {
     speciesNames = names;
     $('species-list').innerHTML = names.map(n => `<option value="${esc(n)}">`).join('');
     addLog('PokéAPI connected: ' + names.length + ' species');
+    const all = await PokeAPI.pokemonIndex().catch(() => []);
+    const set = new Set(names);
+    const forms = all.filter(n => !set.has(n) && F.isBreedableForm(n)).map(n => {
+      const parts = n.split('-');
+      let sp = null;
+      for (let k = parts.length - 1; k > 0 && !sp; k--) if (set.has(parts.slice(0, k).join('-'))) sp = parts.slice(0, k).join('-');
+      return sp ? [n, F.formLabel(n, sp)] : null;
+    }).filter(Boolean);
+    $('species-list').insertAdjacentHTML('beforeend', forms.map(([n, l]) => `<option value="${esc(n)}" label="${esc(l)}">`).join(''));
+    if (forms.length) addLog('Forms indexed: ' + forms.length + ' regional and alternate forms');
   }).catch(e => addLog('PokéAPI offline: ' + e.message));
 }
 
