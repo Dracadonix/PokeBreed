@@ -24,11 +24,8 @@
   </div>
 </header>
 
-<section class="team" aria-label="Breeding projects">
-  <div class="team-head">
-    <h2>Projects</h2>
-    <span class="hint">Click an empty slot to save the current Pokémon and plan. Click a saved slot to load it.</span>
-  </div>
+<section class="team" aria-label="Breeding projects" title="Click an empty slot to save the current Pokémon and plan. Click a saved slot to load it.">
+  <span class="team-label">Projects</span>
   <div class="team-bar" id="team-bar"></div>
 </section>
 
@@ -38,7 +35,7 @@
 
   <!-- =================== SPECIMEN (left) =================== -->
   <aside class="side">
-    <div class="card">
+    <div class="card poke-card">
       <h2>Pokémon</h2>
       <form class="search" id="scan-form" autocomplete="off">
         <input id="poke-search" list="species-list" placeholder="Name or Dex number" aria-label="Pokémon name or Dex number">
@@ -49,21 +46,12 @@
       </div>
     </div>
 
-    <div class="card" id="specimen-details" hidden>
-      <h3>Breeding profile</h3>
-      <dl class="kv" id="breed-profile"></dl>
-
-      <h3>Base stats</h3>
-      <div id="stat-bars"></div>
-
-      <h3>Abilities</h3>
-      <div id="ability-registry"></div>
-
-      <h3>IV advice</h3>
-      <div id="zero-iv-section"></div>
-
-      <h3>Egg moves <span class="sub" id="egg-log-game"></span></h3>
-      <ul class="egg-list" id="egg-moves-list"></ul>
+    <div class="card details" id="specimen-details" hidden>
+      <section class="block"><h3>Breeding profile</h3><dl class="kv" id="breed-profile"></dl></section>
+      <section class="block"><h3>Base stats</h3><div id="stat-bars"></div></section>
+      <section class="block"><h3>Abilities</h3><div id="ability-registry"></div></section>
+      <section class="block"><h3>IV advice</h3><div id="zero-iv-section"></div></section>
+      <section class="block wide"><h3>Egg moves <span class="sub" id="egg-log-game"></span></h3><ul class="egg-list" id="egg-moves-list"></ul></section>
     </div>
 
     <div class="card council">
@@ -169,10 +157,7 @@
 
     <!-- ---------- ODDS ---------- -->
     <section class="view" id="view-odds">
-      <div class="card">
-        <h2>Odds per egg</h2>
-        <p class="lead">Enter your two real parents and what you want. Leave a parent's IV blank if you don't know it. Leave a target IV blank if you don't care about it.</p>
-      </div>
+      <p class="view-lead">Enter your two real parents and what you want. Leave a parent's IV blank if you don't know it, and a target IV blank if you don't care about it.</p>
       <div class="two-col" id="odds-parents"></div>
       <div class="card">
         <h2>Target baby</h2>
