@@ -3,171 +3,191 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Omni-Monolith v6.0 — Lime's Breeding Station</title>
+<title>Omni-Monolith — Lime's Breeding Station</title>
 <meta name="description" content="Pokémon breeding suite: plan a breed, find egg move donors, calculate per-egg odds, check IVs and track your parents.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 
-<div class="header">
-  <div>
-    <div class="logo">OMNI-<span>MONOLITH</span> v6.0</div>
-    <div style="font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--text3);letter-spacing:2px;margin-top:2px;">BREEDING PROFESSIONAL SUITE // CYBER-LAB EDITION</div>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">OMNI-<span>MONOLITH</span></div>
+    <div class="tagline">Lime's Breeding Station</div>
   </div>
-  <div class="header-info">
-    <div class="operator"><span class="status-dot"></span>OPERATOR: LIME</div>
-    <div style="margin-top:2px">LEAD ARCHITECT // STATION ACTIVE</div>
-    <div style="margin-top:1px;font-size:9px" id="clock">--:--:--</div>
+  <div class="topbar-right">
+    <label class="game-pick">Game
+      <select id="game-select"></select>
+    </label>
+    <div class="operator"><span class="status-dot"></span>Operator: Lime <span class="clock" id="clock">--:--:--</span></div>
   </div>
-</div>
+</header>
+
+<section class="team" aria-label="Breeding projects">
+  <div class="team-head">
+    <h2>Projects</h2>
+    <span class="hint">Click an empty slot to save the current Pokémon and plan. Click a saved slot to load it.</span>
+  </div>
+  <div class="team-bar" id="team-bar"></div>
+</section>
 
 <datalist id="species-list"></datalist>
 
-<div class="team-bar" id="team-bar" aria-label="Active breeding projects"></div>
+<main class="layout">
 
-<div class="grid">
-
-  <!-- ======================= LEFT: GENETIC SEQUENCER ======================= -->
-  <div class="sidebar-left panel">
-    <div class="panel-title">// GENETIC SEQUENCER</div>
-    <div class="search-wrap">
-      <input class="cyber-input" id="poke-search" list="species-list" placeholder="enter pokémon name or id..." type="text" autocomplete="off">
-      <button class="cyber-btn" id="scan-btn">SCAN</button>
-    </div>
-    <div class="poke-display" id="poke-display">
-      <div style="color:var(--text3);font-family:'Share Tech Mono',monospace;font-size:10px;padding-top:8px">
-        &gt; AWAITING TARGET SPECIMEN...<br>&gt; ENTER POKÉMON NAME OR ID<br>&gt; PRESS SCAN TO INITIATE
+  <!-- =================== SPECIMEN (left) =================== -->
+  <aside class="side">
+    <div class="card">
+      <h2>Pokémon</h2>
+      <form class="search" id="scan-form" autocomplete="off">
+        <input id="poke-search" list="species-list" placeholder="Name or Dex number" aria-label="Pokémon name or Dex number">
+        <button class="btn primary" id="scan-btn" type="submit">Scan</button>
+      </form>
+      <div id="poke-display" class="specimen">
+        <p class="empty">Search for a Pokémon to see its breeding info.</p>
       </div>
     </div>
 
-    <div class="panel-title">// BREEDING PROFILE</div>
-    <div class="zero-iv-section" id="breed-profile">
-      <div class="muted">&gt; SCAN TARGET TO POPULATE</div>
+    <div class="card" id="specimen-details" hidden>
+      <h3>Breeding profile</h3>
+      <dl class="kv" id="breed-profile"></dl>
+
+      <h3>Base stats</h3>
+      <div id="stat-bars"></div>
+
+      <h3>Abilities</h3>
+      <div id="ability-registry"></div>
+
+      <h3>IV advice</h3>
+      <div id="zero-iv-section"></div>
+
+      <h3>Egg moves <span class="sub" id="egg-log-game"></span></h3>
+      <ul class="egg-list" id="egg-moves-list"></ul>
     </div>
 
-    <div class="panel-title">// 0-IV META ANALYSIS</div>
-    <div class="zero-iv-section" id="zero-iv-section">
-      <div class="muted" style="font-size:9px">&gt; SCAN TARGET TO POPULATE MATRIX</div>
-    </div>
-
-    <div class="panel-title" style="margin-top:10px">// BASE STAT PROFILE</div>
-    <div id="stat-bars"><div class="muted" style="font-size:9px">&gt; NO DATA</div></div>
-
-    <div class="panel-title" style="margin-top:12px">// ABILITY REGISTRY</div>
-    <div id="ability-registry" style="padding:4px 0"><span class="muted" style="font-size:9px">&gt; NO DATA</span></div>
-
-    <div class="panel-title" style="margin-top:12px">// EGG MOVE LOG <span id="egg-log-game" style="color:var(--text3)"></span></div>
-    <ul class="egg-moves-list" id="egg-moves-list">
-      <li style="border-left-color:var(--text3);color:var(--text3)"><span>SCAN A POKÉMON TO POPULATE LOG</span><span style="font-size:8px">--</span></li>
-    </ul>
-  </div>
-
-  <!-- ======================= CENTER: WORKSPACE ======================= -->
-  <div class="center-panel panel">
-    <div class="row" style="justify-content:space-between;margin-bottom:8px">
-      <div class="panel-title" style="margin:0;border:none;padding:0">// WORKSPACE</div>
-      <div class="field" style="flex-direction:row;align-items:center;gap:6px">
-        <label for="game-select">GAME</label>
-        <select class="cyber-select" id="game-select" style="width:auto"></select>
+    <div class="card council">
+      <h2>Elder Council</h2>
+      <div class="seg" role="tablist">
+        <button class="seg-btn active" data-prof="oak">Oak</button>
+        <button class="seg-btn" data-prof="elm">Elm</button>
+        <button class="seg-btn" data-prof="birch">Birch</button>
+        <button class="seg-btn" data-prof="rowan">Rowan</button>
       </div>
+      <div class="bubble">
+        <div class="prof-head"><span id="prof-portrait">🔬</span> <strong id="prof-name-tag">Professor Oak</strong> <span class="sub" id="prof-gen">Gen 1</span></div>
+        <p id="prof-quote"></p>
+        <p class="grumble" id="prof-grumble"></p>
+      </div>
+      <button class="btn block" id="prof-quote-btn">Get council advice ↻</button>
     </div>
-    <nav class="nav-tabs" id="nav-tabs">
-      <button class="nav-tab active" data-view="planner">PLANNER</button>
-      <button class="nav-tab" data-view="eggmoves">EGG MOVE LAB</button>
-      <button class="nav-tab" data-view="odds">ODDS LAB</button>
-      <button class="nav-tab" data-view="ivcheck">IV CHECKER</button>
-      <button class="nav-tab" data-view="box">PARENT BOX</button>
-      <button class="nav-tab" data-view="bible">BIBLE</button>
+
+    <details class="card log-card">
+      <summary><h2>Station log</h2></summary>
+      <div id="terminal-log" class="log"></div>
+    </details>
+  </aside>
+
+  <!-- =================== WORKSPACE (right) =================== -->
+  <section class="work">
+    <nav class="tabs" id="nav-tabs" aria-label="Tools">
+      <button class="tab active" data-view="planner">Planner</button>
+      <button class="tab" data-view="eggmoves">Egg moves</button>
+      <button class="tab" data-view="odds">Odds</button>
+      <button class="tab" data-view="shiny">Shiny</button>
+      <button class="tab" data-view="ivcheck">IV checker</button>
+      <button class="tab" data-view="box">Parent box</button>
+      <button class="tab" data-view="bible">Bible</button>
     </nav>
 
     <!-- ---------- PLANNER ---------- -->
     <section class="view active" id="view-planner">
       <div class="card">
-        <h3>&gt; QUICK PLAN</h3>
-        <p class="view-intro" style="margin-bottom:6px">Type your goal the way you'd say it, e.g. <em>"Jolly 5IV Garchomp shiny with Outrage"</em> or <em>"Brave trick room HA Hatterene"</em>.</p>
-        <div class="search-wrap" style="margin:0">
-          <input class="cyber-input" id="quick-input" placeholder="what do you want to breed?">
-          <button class="cyber-btn green" id="quick-btn">PLAN</button>
-        </div>
+        <h2>Quick plan</h2>
+        <p class="lead">Say what you want to breed, like <em>Jolly 5IV Garchomp shiny with Outrage</em> or <em>Brave trick room HA Hatterene</em>.</p>
+        <form class="search" id="quick-form" autocomplete="off">
+          <input id="quick-input" placeholder="What do you want to breed?" aria-label="Breeding goal">
+          <button class="btn primary" id="quick-btn" type="submit">Plan it</button>
+        </form>
       </div>
 
       <div class="card">
-        <h3>&gt; TARGET SPECIMEN</h3>
-        <div class="form-grid">
-          <div class="field"><label for="plan-species">Species</label><input class="cyber-field" id="plan-species" list="species-list" placeholder="e.g. garchomp" autocomplete="off"></div>
-          <div class="field"><label for="plan-nature">Nature</label><select class="cyber-select nature-select" id="plan-nature"></select></div>
-          <div class="field"><label for="plan-ability">Ability</label>
-            <select class="cyber-select" id="plan-ability"><option value="any">Any</option><option value="regular">Regular ability</option><option value="hidden">Hidden Ability</option></select></div>
-          <div class="field"><label for="plan-gender">Gender</label>
-            <select class="cyber-select" id="plan-gender"><option value="any">Any</option><option value="male">Male</option><option value="female">Female</option></select></div>
-          <div class="field"><label for="plan-shiny">Shiny</label>
-            <select class="cyber-select" id="plan-shiny"><option value="none">Not hunting</option><option value="masuda">Masuda</option><option value="masuda-charm">Masuda + Charm</option><option value="charm">Charm only</option><option value="base">Full odds</option></select></div>
+        <h2>Or set it up yourself</h2>
+        <div class="grid-form">
+          <label>Pokémon<input id="plan-species" list="species-list" placeholder="e.g. garchomp" autocomplete="off"></label>
+          <label>Nature<select class="nature-select" id="plan-nature"></select></label>
+          <label>Ability<select id="plan-ability"><option value="any">Any</option><option value="regular">Regular ability</option><option value="hidden">Hidden Ability</option></select></label>
+          <label>Gender<select id="plan-gender"><option value="any">Any</option><option value="male">Male</option><option value="female">Female</option></select></label>
+          <label>Shiny<select id="plan-shiny"><option value="none">Not hunting</option><option value="masuda">Masuda</option><option value="masuda-charm">Masuda + Charm</option><option value="charm">Charm only</option><option value="base">Full odds</option></select></label>
         </div>
-        <div class="field-label" style="margin-bottom:4px">IV SPREAD (31 / 0 / ANY)</div>
-        <div class="iv-input-row" id="plan-ivs"></div>
-        <div class="row">
-          <button class="cyber-btn btn-sm green" data-preset="6iv">6IV</button>
-          <button class="cyber-btn btn-sm" data-preset="phys">5IV PHYSICAL (ANY SP.A)</button>
-          <button class="cyber-btn btn-sm" data-preset="spec">5IV SPECIAL (0 ATK)</button>
-          <button class="cyber-btn btn-sm amber" data-preset="tr-phys">TRICK ROOM PHYSICAL</button>
-          <button class="cyber-btn btn-sm amber" data-preset="tr-spec">TRICK ROOM SPECIAL</button>
+
+        <h3>IV spread</h3>
+        <div class="iv-row" id="plan-ivs"></div>
+        <div class="chips">
+          <button class="chip-btn" data-preset="6iv">6IV</button>
+          <button class="chip-btn" data-preset="phys">Physical (any Sp. Atk)</button>
+          <button class="chip-btn" data-preset="spec">Special (0 Atk)</button>
+          <button class="chip-btn" data-preset="tr-phys">Trick Room physical</button>
+          <button class="chip-btn" data-preset="tr-spec">Trick Room special</button>
         </div>
-        <div class="field-label" style="margin-bottom:4px">EGG MOVES <span id="plan-move-count">(scan or enter a species to load)</span></div>
+
+        <h3>Egg moves <span class="sub" id="plan-move-count">(pick a Pokémon first)</span></h3>
         <div class="move-pick" id="plan-moves"></div>
-        <div class="row">
-          <button class="cyber-btn green" id="plan-btn">BUILD BREEDING PLAN</button>
-          <button class="cyber-btn" id="plan-to-odds">OPEN IN ODDS LAB</button>
-          <button class="cyber-btn" id="plan-copy">COPY PLAN</button>
+
+        <div class="actions">
+          <button class="btn primary" id="plan-btn">Build plan</button>
+          <button class="btn" id="plan-to-odds">Open in Odds</button>
+          <button class="btn" id="plan-copy">Copy plan</button>
         </div>
       </div>
       <div id="plan-output"></div>
     </section>
 
-    <!-- ---------- EGG MOVE LAB ---------- -->
+    <!-- ---------- EGG MOVES ---------- -->
     <section class="view" id="view-eggmoves">
-      <p class="view-intro">Pick a species and an egg move. The lab finds every Pokémon in a shared egg group that can pass that move in the selected game, and tells you whether it learns it directly (level-up, TM, tutor) or only as an egg move itself (chain breeding).</p>
       <div class="card">
-        <h3>&gt; DONOR FINDER</h3>
-        <div class="form-grid">
-          <div class="field"><label for="em-species">Target species</label><input class="cyber-field" id="em-species" list="species-list" placeholder="e.g. dratini" autocomplete="off"></div>
-          <div class="field" style="justify-content:flex-end"><button class="cyber-btn" id="em-load">LOAD EGG MOVES</button></div>
-        </div>
-        <label class="check" id="em-mirror-wrap" style="margin-bottom:8px"><input type="checkbox" id="em-mirror"> Mirror Herb mode (Scarlet/Violet picnic: any Pokémon that knows the move, egg groups ignored)</label>
-        <div class="move-pick" id="em-moves"><span class="muted">&gt; load a species to list its egg moves</span></div>
+        <h2>Egg move donors</h2>
+        <p class="lead">Pick an egg move. You'll see every Pokémon that can pass it to your target in the selected game, and whether it learns the move directly or needs a chain.</p>
+        <form class="search" id="em-form" autocomplete="off">
+          <input id="em-species" list="species-list" placeholder="Target Pokémon" aria-label="Target Pokémon">
+          <button class="btn" id="em-load" type="submit">Load moves</button>
+        </form>
+        <label class="check" id="em-mirror-wrap"><input type="checkbox" id="em-mirror"> Mirror Herb mode (Scarlet/Violet picnic: any Pokémon that knows the move counts)</label>
+        <div class="move-pick" id="em-moves"><p class="empty">Load a Pokémon to list its egg moves.</p></div>
         <div id="em-results"></div>
       </div>
       <div class="card">
-        <h3>&gt; COMPATIBILITY CHECK</h3>
-        <div class="form-grid">
-          <div class="field"><label for="cc-a">Pokémon A</label><input class="cyber-field" id="cc-a" list="species-list" autocomplete="off"></div>
-          <div class="field"><label for="cc-b">Pokémon B</label><input class="cyber-field" id="cc-b" list="species-list" autocomplete="off"></div>
-          <div class="field" style="justify-content:flex-end"><button class="cyber-btn" id="cc-btn">CHECK</button></div>
+        <h2>Can these two breed?</h2>
+        <div class="grid-form">
+          <label>Pokémon A<input id="cc-a" list="species-list" autocomplete="off"></label>
+          <label>Pokémon B<input id="cc-b" list="species-list" autocomplete="off"></label>
         </div>
+        <div class="actions"><button class="btn" id="cc-btn">Check</button></div>
         <div id="cc-result"></div>
       </div>
     </section>
 
-    <!-- ---------- ODDS LAB ---------- -->
+    <!-- ---------- ODDS ---------- -->
     <section class="view" id="view-odds">
-      <p class="view-intro">Enter your two actual parents and what you want. Odds update live using Gen 6+ rules (Destiny Knot = 5 inherited stats, Everstone = locked nature, Hidden Ability 60% from the female or the non-Ditto parent). Leave an IV blank if you don't know it, and leave a target blank if you don't care about that stat.</p>
+      <div class="card">
+        <h2>Odds per egg</h2>
+        <p class="lead">Enter your two real parents and what you want. Leave a parent's IV blank if you don't know it. Leave a target IV blank if you don't care about it.</p>
+      </div>
       <div class="two-col" id="odds-parents"></div>
       <div class="card">
-        <h3>&gt; TARGET OFFSPRING</h3>
-        <div class="field-label" style="margin-bottom:4px">TARGET IVs (blank = any)</div>
-        <div class="iv-input-row" id="odds-target-ivs"></div>
-        <div class="form-grid">
-          <div class="field"><label for="odds-nature">Nature</label><select class="cyber-select nature-select" id="odds-nature"></select></div>
-          <div class="field"><label for="odds-ability">Ability</label><select class="cyber-select" id="odds-ability"><option value="any">Any</option><option value="regular">Regular ability</option><option value="hidden">Hidden Ability</option></select></div>
-          <div class="field"><label for="odds-gender">Gender</label><select class="cyber-select" id="odds-gender"><option value="any">Any</option><option value="male">Male</option><option value="female">Female</option></select></div>
-          <div class="field"><label for="odds-ratio">Species gender ratio</label>
-            <select class="cyber-select" id="odds-ratio">
-              <option value="4">50% ♂ / 50% ♀</option><option value="1">87.5% ♂ / 12.5% ♀</option><option value="2">75% ♂ / 25% ♀</option>
-              <option value="6">25% ♂ / 75% ♀</option><option value="7">12.5% ♂ / 87.5% ♀</option><option value="0">100% ♂</option><option value="8">100% ♀</option><option value="-1">Genderless</option>
-            </select></div>
+        <h2>Target baby</h2>
+        <h3>IVs <span class="sub">(blank = any)</span></h3>
+        <div class="iv-row" id="odds-target-ivs"></div>
+        <div class="grid-form">
+          <label>Nature<select class="nature-select" id="odds-nature"></select></label>
+          <label>Ability<select id="odds-ability"><option value="any">Any</option><option value="regular">Regular ability</option><option value="hidden">Hidden Ability</option></select></label>
+          <label>Gender<select id="odds-gender"><option value="any">Any</option><option value="male">Male</option><option value="female">Female</option></select></label>
+          <label>Gender ratio<select id="odds-ratio">
+            <option value="4">50% ♂ / 50% ♀</option><option value="1">87.5% ♂ / 12.5% ♀</option><option value="2">75% ♂ / 25% ♀</option>
+            <option value="6">25% ♂ / 75% ♀</option><option value="7">12.5% ♂ / 87.5% ♀</option><option value="0">100% ♂</option><option value="8">100% ♀</option><option value="-1">Genderless</option>
+          </select></label>
         </div>
-        <div class="row">
+        <div class="checks">
           <label class="check"><input type="checkbox" id="odds-shiny"> Must be shiny</label>
           <label class="check"><input type="checkbox" id="odds-masuda"> Masuda</label>
           <label class="check"><input type="checkbox" id="odds-charm"> Shiny Charm</label>
@@ -176,46 +196,69 @@
       <div class="card" id="odds-result"></div>
     </section>
 
+    <!-- ---------- SHINY ---------- -->
+    <section class="view" id="view-shiny">
+      <div class="card">
+        <h2>Masuda tracker</h2>
+        <p class="lead">Count your eggs here. Odds use Gen 6+ rules: 1/4096 base, Masuda about 1/683, Masuda with Shiny Charm about 1/512.</p>
+        <div class="checks">
+          <label class="check"><input type="checkbox" id="masuda-check" checked> Masuda (foreign parent)</label>
+          <label class="check"><input type="checkbox" id="charm-check"> Shiny Charm</label>
+        </div>
+        <div class="counter">
+          <label>Eggs hatched<input type="number" id="egg-count" value="0" min="0"></label>
+          <button class="btn" id="egg-plus">+1 egg</button>
+          <button class="btn" id="egg-plus5">+5</button>
+        </div>
+        <input type="range" id="egg-slider" min="0" max="3000" step="1" value="0" aria-label="Eggs hatched">
+        <div class="stats-grid">
+          <div class="stat"><span>Odds per egg</span><strong id="masuda-rate">1/683</strong></div>
+          <div class="stat good"><span>Chance you've hit one by now</span><strong id="masuda-prob">0%</strong></div>
+          <div class="stat"><span>Eggs for 50% / 90%</span><strong id="masuda-expected">--</strong></div>
+        </div>
+      </div>
+    </section>
+
     <!-- ---------- IV CHECKER ---------- -->
     <section class="view" id="view-ivcheck">
-      <p class="view-intro">Work out a Pokémon's IVs from its stat screen. Uses the scanned species' base stats (or type your own). Leave EVs at 0 for a freshly hatched Pokémon.</p>
       <div class="card">
-        <div class="form-grid">
-          <div class="field"><label for="iv-species">Species</label><input class="cyber-field" id="iv-species" list="species-list" autocomplete="off"></div>
-          <div class="field" style="justify-content:flex-end"><button class="cyber-btn" id="iv-load">LOAD BASE STATS</button></div>
-          <div class="field"><label for="iv-level">Level</label><input class="cyber-field" id="iv-level" type="number" min="1" max="100" value="50"></div>
-          <div class="field"><label for="iv-nature">Nature</label><select class="cyber-select nature-select" id="iv-nature"></select></div>
+        <h2>IV checker</h2>
+        <p class="lead">Type the stats from the summary screen to see which IVs are possible. Leave EVs at 0 for a freshly hatched Pokémon.</p>
+        <div class="grid-form">
+          <label>Pokémon<input id="iv-species" list="species-list" autocomplete="off"></label>
+          <label>Level<input id="iv-level" type="number" min="1" max="100" value="50"></label>
+          <label>Nature<select class="nature-select" id="iv-nature"></select></label>
         </div>
-        <table class="data-table" id="iv-table"></table>
-        <p class="muted" style="margin-top:8px">Tip: check at a higher level for a narrower range. Hyper Training raises a stat as if its IV were 31 but doesn't change the IV a parent passes down.</p>
+        <div class="actions"><button class="btn" id="iv-load">Load base stats</button></div>
+        <div class="table-wrap"><table class="table" id="iv-table"></table></div>
+        <p class="note">Check at a higher level for a narrower range. Hyper Training makes a stat act like 31 but doesn't change the IV a parent passes down.</p>
       </div>
     </section>
 
     <!-- ---------- PARENT BOX ---------- -->
     <section class="view" id="view-box">
-      <p class="view-intro">Your breeding stock, saved in this browser. Send any parent straight into the Odds Lab, or export the box as a file to back it up or move it to another device.</p>
       <div class="card">
-        <h3>&gt; REGISTER PARENT</h3>
-        <div class="form-grid">
-          <div class="field"><label for="bx-species">Species</label><input class="cyber-field" id="bx-species" list="species-list" autocomplete="off"></div>
-          <div class="field"><label for="bx-nick">Nickname</label><input class="cyber-field" id="bx-nick" maxlength="24"></div>
-          <div class="field"><label for="bx-role">Gender</label>
-            <select class="cyber-select" id="bx-role"><option value="female">Female</option><option value="male">Male</option><option value="ditto">Ditto</option><option value="genderless">Genderless</option></select></div>
-          <div class="field"><label for="bx-nature">Nature</label><select class="cyber-select nature-select" id="bx-nature"></select></div>
-          <div class="field"><label for="bx-ball">Ball</label><input class="cyber-field" id="bx-ball" placeholder="e.g. beast ball" maxlength="24"></div>
-          <div class="field"><label for="bx-lang">Language / origin</label><input class="cyber-field" id="bx-lang" placeholder="e.g. JPN (for Masuda)" maxlength="24"></div>
+        <h2>Add a parent</h2>
+        <p class="lead">Your breeding stock is saved in this browser. Export it to back it up or move it to another device.</p>
+        <div class="grid-form">
+          <label>Pokémon<input id="bx-species" list="species-list" autocomplete="off"></label>
+          <label>Nickname<input id="bx-nick" maxlength="24"></label>
+          <label>Gender<select id="bx-role"><option value="female">Female</option><option value="male">Male</option><option value="ditto">Ditto</option><option value="genderless">Genderless</option></select></label>
+          <label>Nature<select class="nature-select" id="bx-nature"></select></label>
+          <label>Ball<input id="bx-ball" placeholder="e.g. Beast Ball" maxlength="24"></label>
+          <label>Language<input id="bx-lang" placeholder="e.g. JPN (for Masuda)" maxlength="24"></label>
         </div>
-        <div class="field-label" style="margin-bottom:4px">IVs (blank = unknown)</div>
-        <div class="iv-input-row" id="bx-ivs"></div>
-        <div class="form-grid">
-          <div class="field" style="grid-column:span 2"><label for="bx-moves">Moves (comma separated)</label><input class="cyber-field" id="bx-moves" placeholder="outrage, scale shot"></div>
-          <div class="field" style="justify-content:flex-end"><label class="check"><input type="checkbox" id="bx-ha"> Has Hidden Ability</label></div>
+        <h3>IVs <span class="sub">(blank = unknown)</span></h3>
+        <div class="iv-row" id="bx-ivs"></div>
+        <div class="grid-form">
+          <label class="wide">Moves (comma separated)<input id="bx-moves" placeholder="outrage, scale shot"></label>
         </div>
-        <div class="row">
-          <button class="cyber-btn green" id="bx-save">SAVE TO BOX</button>
-          <button class="cyber-btn" id="bx-export">EXPORT BOX</button>
-          <label class="cyber-btn" for="bx-import" style="display:inline-block">IMPORT BOX</label>
-          <input type="file" id="bx-import" accept="application/json,.json" style="display:none">
+        <label class="check"><input type="checkbox" id="bx-ha"> Has its Hidden Ability</label>
+        <div class="actions">
+          <button class="btn primary" id="bx-save">Save to box</button>
+          <button class="btn" id="bx-export">Export box</button>
+          <label class="btn" for="bx-import">Import box</label>
+          <input type="file" id="bx-import" accept="application/json,.json" hidden>
         </div>
       </div>
       <div class="box-list" id="box-list"></div>
@@ -223,87 +266,25 @@
 
     <!-- ---------- BIBLE ---------- -->
     <section class="view" id="view-bible">
-      <div class="panel-title">// OMNI-REDOX BREEDING BIBLE — PROTOCOLS</div>
-      <div style="display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap">
-        <button class="cyber-btn green" data-protocol="perfect">5IV PERFECT</button>
-        <button class="cyber-btn amber" data-protocol="meta">5IV + 0 TRICK</button>
-        <button class="cyber-btn" data-protocol="masuda">MASUDA CHAIN</button>
-        <button class="cyber-btn" data-protocol="egg">EGG MOVE PASS</button>
-      </div>
-      <div id="breed-target-display" style="margin-bottom:14px">
-        <div class="bible-entry">
-          <div class="bible-header">// PROTOCOL STANDBY</div>
-          <div class="bible-text">Select a breeding protocol above. The Elder Council stands by at their stations.</div>
+      <div class="card">
+        <h2>Protocols</h2>
+        <div class="chips">
+          <button class="chip-btn" data-protocol="perfect">5IV perfect</button>
+          <button class="chip-btn" data-protocol="meta">5IV + 0 trick</button>
+          <button class="chip-btn" data-protocol="masuda">Masuda chain</button>
+          <button class="chip-btn" data-protocol="egg">Egg move pass</button>
         </div>
+        <div id="breed-target-display"><p class="empty">Pick a protocol to see its steps.</p></div>
       </div>
-      <div class="panel-title">// DOCTRINE — MATHEMATICAL PROTOCOLS</div>
-      <div id="bible-doctrine"></div>
+      <div class="card">
+        <h2>Breeding Bible</h2>
+        <div id="bible-doctrine"></div>
+      </div>
     </section>
-  </div>
+  </section>
+</main>
 
-  <!-- ======================= RIGHT: ELDER COUNCIL + TOOLS ======================= -->
-  <div class="sidebar-right panel">
-    <div class="panel-title">// ELDER COUNCIL</div>
-    <div class="prof-tabs">
-      <div class="prof-tab active" data-prof="oak">OAK</div>
-      <div class="prof-tab" data-prof="elm">ELM</div>
-      <div class="prof-tab" data-prof="birch">BIRCH</div>
-      <div class="prof-tab" data-prof="rowan">ROWAN</div>
-    </div>
-    <div class="prof-bubble" id="prof-bubble">
-      <div class="prof-name-tag">
-        <span id="prof-portrait">🔬</span>
-        <span class="oak-col" id="prof-name-tag">PROFESSOR OAK</span>
-        <span style="color:var(--text3);font-size:8px" id="prof-gen">// GEN 1</span>
-      </div>
-      <div class="prof-text" id="prof-quote"></div>
-      <div class="grumble" id="prof-grumble"></div>
-    </div>
-    <button class="cyber-btn" id="prof-quote-btn">GET COUNCIL ADVICE ↻</button>
-
-    <hr class="section-divider">
-    <div class="panel-title">// MASUDA METHOD CALC</div>
-    <div class="calc-section">
-      <div class="calc-title">&gt; PROBABILITY ENGINE (GEN 6+)</div>
-      <div class="calc-row">
-        <div class="calc-label">MASUDA</div>
-        <input type="checkbox" id="masuda-check" checked style="accent-color:var(--amber);width:14px;height:14px;">
-      </div>
-      <div class="calc-row">
-        <div class="calc-label">SHINY CHARM</div>
-        <input type="checkbox" id="charm-check" style="accent-color:var(--amber);width:14px;height:14px;">
-      </div>
-      <div class="calc-row">
-        <div class="calc-label">EGGS HATCHED</div>
-        <input class="masuda-input" type="number" id="egg-count" value="0" min="0">
-        <button class="cyber-btn btn-sm" id="egg-plus" title="add one egg">+1</button>
-      </div>
-      <input type="range" id="egg-slider" min="0" max="3000" step="1" value="0" style="width:100%;accent-color:var(--amber)" aria-label="Eggs hatched">
-      <div class="calc-result">
-        <span class="calc-result-label">ODDS PER EGG</span>
-        <div class="calc-result-val" style="font-size:13px" id="masuda-rate">1/683</div>
-      </div>
-      <div class="calc-result" style="margin-top:4px">
-        <span class="calc-result-label">P(≥1 SHINY SO FAR)</span>
-        <div class="calc-result-val" id="masuda-prob">0.00%</div>
-      </div>
-      <div class="calc-result" style="margin-top:4px;border-color:var(--cyan3)">
-        <span class="calc-result-label" style="color:var(--cyan3)">EGGS FOR 50% / 90%</span>
-        <div class="calc-result-val" style="color:var(--cyan);font-size:13px" id="masuda-expected">--</div>
-      </div>
-    </div>
-
-    <hr class="section-divider">
-    <div class="panel-title">// TERMINAL LOG</div>
-    <div id="terminal-log" style="max-height:150px;overflow-y:auto">
-      <div class="terminal-line"><span>&gt;</span> OMNI-MONOLITH v6.0 BOOT SEQUENCE</div>
-      <div class="terminal-line"><span>&gt;</span> OPERATOR LIME IDENTIFIED — WELCOME BACK</div>
-      <div class="terminal-line"><span>&gt;</span> ELDER COUNCIL: ONLINE (4 PROFESSORS)</div>
-    </div>
-  </div>
-</div>
-
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="js/mechanics.js"></script>
 <script src="js/api.js"></script>
