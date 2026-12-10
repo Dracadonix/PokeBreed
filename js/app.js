@@ -51,6 +51,11 @@ const fmtEggs = n => n === Infinity ? '∞' : n.toLocaleString();
 const loadingHTML = (msg = 'Loading…') => `<div class="loading"><div class="loader"></div>${esc(msg)}</div>`;
 const genderText = gr => gr === -1 ? 'Genderless' : gr === 0 ? '100% ♂' : gr === 8 ? '100% ♀'
   : `${String(100 - gr * 12.5).replace('.0', '')}% ♂ / ${String(gr * 12.5).replace('.0', '')}% ♀`;
+// PokeAPI egg-group ids → in-game names
+const EGG_GROUP_NAMES = { monster: 'Monster', water1: 'Water 1', water2: 'Water 2', water3: 'Water 3', bug: 'Bug', flying: 'Flying',
+  ground: 'Field', fairy: 'Fairy', plant: 'Grass', humanshape: 'Human-Like', mineral: 'Mineral', indeterminate: 'Amorphous',
+  ditto: 'Ditto', dragon: 'Dragon', 'no-eggs': 'Undiscovered' };
+const eggGroupName = g => EGG_GROUP_NAMES[g] || pretty(g);
 const ivString = ivs => STATS.map(s => ivs[s] === null || ivs[s] === undefined || ivs[s] === '' ? 'x' : ivs[s]).join('/');
 const numOrNull = v => (v === '' || v === null || v === undefined || isNaN(Number(v))) ? null : Math.max(0, Math.min(31, Math.round(Number(v))));
 
@@ -151,7 +156,7 @@ function renderSpecimen() {
   $('specimen-details').hidden = false;
 
   const breedable = !groups.includes('no-eggs');
-  const groupNames = groups.map(g => g === 'no-eggs' ? 'Undiscovered' : pretty(g.replace(/(\d)$/, ' $1'))).join(', ');
+  const groupNames = groups.map(eggGroupName).join(', ');
   const breedText = !breedable ? '<span class="bad-text">Can\'t breed</span>'
     : groups.includes('ditto') ? 'Breeds with anything' : species.gender_rate === -1 ? '<span class="warn-text">Ditto only</span>' : '<span class="good-text">Yes</span>';
   $('breed-profile').innerHTML = [
@@ -268,7 +273,7 @@ async function buildPlan() {
   // 1. goal
   steps.push({ cls: warn.length ? 'warn' : 'good', title: 'Your goal', html: `<ul>
     <li><strong>${esc(target.nature ? pretty(target.nature) + ' ' : '')}${esc(label)}</strong>, IVs <span class="mono good-text">${ivString(target.ivs)}</span>${target.ability === 'hidden' && ha ? `, Hidden Ability <strong>${esc(pretty(ha.ability.name))}</strong>` : ''}${shiny ? ', <strong class="warn-text">shiny</strong>' : ''}${moves.length ? ', with ' + moves.map(m => '<strong>' + esc(pretty(m)) + '</strong>').join(', ') : ''}.</li>
-    <li>Eggs hatch as <strong>${esc(baseLabel)}</strong> after ${esc(species.hatch_counter)} egg cycles. Egg groups: ${esc(groups.map(pretty).join(', '))}.</li>
+    <li>Eggs hatch as <strong>${esc(baseLabel)}</strong> after ${esc(species.hatch_counter)} egg cycles. Egg groups: ${esc(groups.map(eggGroupName).join(', '))}.</li>
     <li>You breed in ${esc(game.name)} at ${esc(game.notes.where)}.</li>
     ${warn.map(w => `<li class="warn-text">⚠ ${esc(w)}</li>`).join('')}</ul>` });
 
@@ -276,7 +281,7 @@ async function buildPlan() {
   const P = [];
   if (groups.includes('ditto')) P.push("This is Ditto. Pair it with whatever you want to hatch. Ditto can't produce Ditto eggs.");
   else if (species.gender_rate === -1) P.push(`${esc(label)} is genderless, so its only partner is <strong>Ditto</strong>.`);
-  else P.push(`Pair a ${esc(label)} (or anything in its evolution line) with <strong>Ditto</strong>. That's the simplest option. You can also use any opposite-gender Pokémon from the ${esc(groups.map(pretty).join(' or '))} group, but then the egg is the <em>female's</em> species.`);
+  else P.push(`Pair a ${esc(label)} (or anything in its evolution line) with <strong>Ditto</strong>. That's the simplest option. You can also use any opposite-gender Pokémon from the ${esc(groups.map(eggGroupName).join(' or '))} group, but then the egg is the <em>female's</em> species.`);
   if (species.gender_rate === 0) P.push(`${esc(label)} is male-only, so you need Ditto to get ${esc(baseLabel)} eggs.`);
   if (target.ability === 'hidden' && ha) P.push(`<strong>Hidden Ability:</strong> the ${esc(label)} parent needs ${esc(pretty(ha.ability.name))}, and it must be the <strong>female</strong>, or be bred with <strong>Ditto</strong>. Then each egg has a 60% chance.${game.notes.patch ? " Don't have one? Hatch a regular one and use an Ability Patch." : ''}`);
   if (shiny && shiny.masuda) P.push('<strong>Masuda:</strong> one parent must come from a game in a different language. A foreign Ditto is the usual pick.');
@@ -452,7 +457,8 @@ async function compatCheck() {
     const load = async n => PokeAPI.species(n).catch(async () => PokeAPI.species((await PokeAPI.pokemon(n)).species.url));
     const [x, y] = await Promise.all([load(a), load(b)]);
     const r = M.speciesCompatible({ eggGroups: x.egg_groups.map(g => g.name), genderRate: x.gender_rate }, { eggGroups: y.egg_groups.map(g => g.name), genderRate: y.gender_rate });
-    const desc = s => `${pretty(s.name)} (${s.egg_groups.map(g => pretty(g.name)).join(', ')}; ${genderText(s.gender_rate)})`;
+    const desc = s => `${pretty(s.name)} (${s.egg_groups.map(g => eggGroupName(g.name)).join(', ')}; ${genderText(s.gender_rate)})`;
+    if (r.shared) r.reason = 'They share the ' + r.shared.map(eggGroupName).join(' and ') + ' egg group' + (r.shared.length > 1 ? 's.' : '.');
     out.innerHTML = `<div class="notice ${r.ok ? 'good' : 'bad'}"><strong>${r.ok ? 'Yes, they can breed.' : "No, they can't breed."}</strong> ${esc(r.reason)}${r.ok && !/Ditto/.test(r.reason) ? " The egg is the female's species." : ''}</div>
       <p class="note">${esc(desc(x))} × ${esc(desc(y))}</p>`;
   } catch (e) { out.innerHTML = `<div class="error">${esc(/Not found/.test(e.message) ? "One of those names wasn't found." : e.message)}</div>`; }
@@ -760,7 +766,7 @@ function contextTips() {
   const em = eggMovesFor();
   if (em.length) tips.push(`${em.length} egg moves in ${game.name}. Audit the donors in the Egg moves tab before chaining anything.`);
   if (sp.hatch_counter >= 30) tips.push(`${sp.hatch_counter} egg cycles. That is a long hatch. Flame Body in the party is not optional.`);
-  tips.push(`egg groups ${groups.map(pretty).join(' and ')}. Any opposite-gender partner from those, or Ditto, will do.`);
+  tips.push(`egg groups ${groups.map(eggGroupName).join(' and ')}. Any opposite-gender partner from those, or Ditto, will do.`);
   return tips;
 }
 let adviceTurn = 0;
