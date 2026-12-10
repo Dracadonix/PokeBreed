@@ -3,184 +3,17 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Omni-Monolith v5.0 — Lime's Breeding Station</title>
+<title>Omni-Monolith v6.0 — Lime's Breeding Station</title>
+<meta name="description" content="Pokémon breeding suite: plan a breed, find egg move donors, calculate per-egg odds, check IVs and track your parents.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;600&display=swap" rel="stylesheet">
-<style>
-:root {
-  --bg:#050a0f;--bg2:#080f18;--bg3:#0b1520;--panel:#0d1a26;--panel2:#0f1f2e;
-  --cyan:#00f5ff;--cyan2:#00c8d4;--cyan3:#007a85;--green:#00ff9d;--green2:#00cc7a;
-  --amber:#ffb800;--amber2:#cc8800;--red:#ff3d5a;--purple:#b06bff;
-  --text:#c8e8f0;--text2:#7aaabb;--text3:#3d6070;
-  --border:#0d3040;--border2:#164055;
-  --glow:0 0 8px rgba(0,245,255,0.3);
-}
-*{box-sizing:border-box;margin:0;padding:0;}
-body{background:var(--bg);color:var(--text);font-family:'Exo 2',sans-serif;font-size:13px;line-height:1.5;min-height:100vh;overflow-x:hidden;}
-body::before{content:'';position:fixed;top:0;left:0;right:0;bottom:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.06) 2px,rgba(0,0,0,0.06) 4px);pointer-events:none;z-index:9999;}
-
-/* HEADER */
-.header{background:linear-gradient(180deg,#040810 0%,var(--bg) 100%);border-bottom:1px solid var(--cyan3);padding:12px 20px;display:flex;align-items:center;justify-content:space-between;position:relative;}
-.header::after{content:'';position:absolute;bottom:-2px;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--cyan),transparent);}
-.logo{font-family:'Orbitron',monospace;font-size:18px;font-weight:900;color:var(--cyan);text-shadow:var(--glow);letter-spacing:2px;}
-.logo span{color:var(--green);}
-.header-info{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text3);text-align:right;}
-.operator{color:var(--cyan2);font-size:11px;}
-.status-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 6px var(--green);margin-right:4px;animation:pulse 2s infinite;}
-@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
-
-/* GRID */
-.grid{display:grid;grid-template-columns:260px 1fr 230px;gap:1px;background:var(--border);min-height:calc(100vh - 53px);}
-
-/* PANELS */
-.panel{background:var(--panel);padding:14px;}
-.panel-title{font-family:'Orbitron',monospace;font-size:9px;font-weight:700;color:var(--cyan3);letter-spacing:3px;text-transform:uppercase;margin-bottom:12px;padding-bottom:6px;border-bottom:1px solid var(--border2);}
-
-/* INPUTS & BUTTONS */
-.search-wrap{display:flex;gap:6px;margin-bottom:12px;}
-.cyber-input{flex:1;background:var(--bg2);border:1px solid var(--border2);color:var(--cyan);font-family:'Share Tech Mono',monospace;font-size:12px;padding:7px 10px;outline:none;transition:border-color 0.2s,box-shadow 0.2s;}
-.cyber-input:focus{border-color:var(--cyan);box-shadow:var(--glow);}
-.cyber-input::placeholder{color:var(--text3);}
-.cyber-btn{background:transparent;border:1px solid var(--cyan3);color:var(--cyan);font-family:'Share Tech Mono',monospace;font-size:11px;padding:7px 12px;cursor:pointer;transition:all 0.2s;letter-spacing:1px;}
-.cyber-btn:hover{background:rgba(0,245,255,0.08);border-color:var(--cyan);box-shadow:var(--glow);}
-.cyber-btn:active{transform:scale(0.97);}
-.cyber-btn.green{border-color:var(--green2);color:var(--green);}
-.cyber-btn.green:hover{background:rgba(0,255,157,0.08);box-shadow:0 0 8px rgba(0,255,157,0.3);}
-.cyber-btn.amber{border-color:var(--amber2);color:var(--amber);}
-.cyber-btn.amber:hover{background:rgba(255,184,0,0.08);}
-
-/* POKE DISPLAY */
-.poke-display{background:var(--bg2);border:1px solid var(--border2);padding:12px;margin-bottom:12px;min-height:80px;position:relative;overflow:hidden;}
-.poke-display::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--cyan3),transparent);}
-.poke-name{font-family:'Orbitron',monospace;font-size:14px;font-weight:700;color:var(--cyan);text-transform:uppercase;letter-spacing:2px;}
-.poke-id{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text3);margin-bottom:8px;}
-.poke-sprite{float:right;image-rendering:pixelated;filter:drop-shadow(0 0 8px var(--cyan3));margin-top:-4px;}
-.types{display:flex;gap:4px;margin-bottom:6px;flex-wrap:wrap;}
-.type-badge{font-family:'Share Tech Mono',monospace;font-size:9px;padding:2px 6px;letter-spacing:1px;text-transform:uppercase;}
-
-/* TYPE COLORS */
-.type-fire{background:rgba(255,80,30,0.2);border:1px solid #ff4a1a;color:#ff8060;}
-.type-water{background:rgba(30,120,255,0.2);border:1px solid #1a7aff;color:#60a8ff;}
-.type-grass{background:rgba(30,200,80,0.2);border:1px solid #1acc50;color:#60ff90;}
-.type-electric{background:rgba(255,200,0,0.2);border:1px solid #ffcc00;color:#ffdd60;}
-.type-psychic{background:rgba(200,0,150,0.2);border:1px solid #cc0099;color:#ff60cc;}
-.type-dragon{background:rgba(80,30,255,0.2);border:1px solid #4a1aff;color:#9060ff;}
-.type-dark{background:rgba(60,40,20,0.4);border:1px solid #604030;color:#aa8866;}
-.type-steel{background:rgba(150,160,180,0.2);border:1px solid #8898aa;color:#aabcc8;}
-.type-fairy{background:rgba(255,150,200,0.2);border:1px solid #ff96c8;color:#ffb8d8;}
-.type-fighting{background:rgba(180,50,30,0.2);border:1px solid #b4321e;color:#e87060;}
-.type-normal{background:rgba(160,160,140,0.2);border:1px solid #aaa88c;color:#ccc8a8;}
-.type-flying{background:rgba(120,160,220,0.2);border:1px solid #78a0dc;color:#a8c8ee;}
-.type-poison{background:rgba(140,60,180,0.2);border:1px solid #8c3cb4;color:#c07aee;}
-.type-ground{background:rgba(180,150,80,0.2);border:1px solid #b49650;color:#d8be84;}
-.type-rock{background:rgba(160,130,60,0.2);border:1px solid #a0823c;color:#c8aa6a;}
-.type-ice{background:rgba(150,220,240,0.2);border:1px solid #96dcf0;color:#b8eeff;}
-.type-bug{background:rgba(100,170,30,0.2);border:1px solid #64aa1e;color:#96d040;}
-.type-ghost{background:rgba(100,60,140,0.2);border:1px solid #643c8c;color:#a878d8;}
-
-/* IV GRID */
-.iv-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:10px;}
-.iv-cell{background:var(--bg3);border:1px solid var(--border);padding:6px 4px;text-align:center;}
-.iv-label{font-family:'Share Tech Mono',monospace;font-size:8px;color:var(--text3);letter-spacing:1px;display:block;margin-bottom:2px;}
-.iv-val{font-family:'Orbitron',monospace;font-size:13px;font-weight:700;}
-.iv-31{color:var(--green);text-shadow:0 0 6px var(--green);}
-.iv-0{color:var(--red);text-shadow:0 0 6px var(--red);}
-.iv-hi{color:var(--cyan);}
-.iv-mid{color:var(--amber);}
-.iv-lo{color:var(--text3);}
-
-/* EGG MOVES */
-.egg-moves-list{list-style:none;}
-.egg-moves-list li{padding:5px 8px;border-left:2px solid var(--border2);margin-bottom:3px;font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--text2);display:flex;justify-content:space-between;align-items:center;transition:border-color 0.2s;}
-.egg-moves-list li:hover{border-color:var(--cyan3);color:var(--text);}
-
-/* STAT BARS */
-.stat-row{display:flex;align-items:center;gap:6px;margin-bottom:5px;}
-.stat-name{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--text3);width:28px;letter-spacing:1px;}
-.stat-bar{flex:1;height:4px;background:var(--bg3);border:1px solid var(--border);position:relative;overflow:hidden;}
-.stat-fill{height:100%;transition:width 0.5s cubic-bezier(0.25,0.46,0.45,0.94);}
-.stat-num{font-family:'Orbitron',monospace;font-size:9px;color:var(--text2);width:22px;text-align:right;}
-
-/* PROFESSOR PANEL */
-.prof-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;margin-bottom:10px;}
-.prof-tab{background:var(--bg2);border:1px solid var(--border);color:var(--text3);font-family:'Share Tech Mono',monospace;font-size:9px;padding:5px 2px;text-align:center;cursor:pointer;letter-spacing:1px;transition:all 0.2s;}
-.prof-tab:hover{border-color:var(--border2);color:var(--text2);}
-.prof-tab.active{border-color:var(--cyan3);color:var(--cyan);background:rgba(0,245,255,0.06);}
-.prof-bubble{background:var(--bg2);border:1px solid var(--border2);padding:10px 12px;position:relative;min-height:70px;margin-bottom:8px;}
-.prof-bubble::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,var(--cyan3),transparent);}
-.prof-name-tag{font-family:'Orbitron',monospace;font-size:8px;font-weight:700;letter-spacing:2px;margin-bottom:6px;display:flex;align-items:center;gap:6px;}
-.oak-col{color:#aa8844;} .elm-col{color:#6688aa;} .birch-col{color:#558844;} .rowan-col{color:#8866aa;}
-.prof-text{font-size:11px;color:var(--text2);line-height:1.6;font-style:italic;}
-.grumble{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--text3);margin-top:6px;padding-top:6px;border-top:1px dashed var(--border);}
-
-/* CALCULATORS */
-.calc-section{background:var(--bg2);border:1px solid var(--border2);padding:10px;margin-bottom:10px;}
-.calc-title{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--amber);letter-spacing:2px;margin-bottom:8px;}
-.calc-row{display:flex;align-items:center;gap:6px;margin-bottom:6px;}
-.calc-label{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--text3);width:90px;letter-spacing:1px;}
-.calc-result{background:var(--bg3);border:1px solid var(--amber2);padding:8px 10px;margin-top:6px;}
-.calc-result-label{font-family:'Share Tech Mono',monospace;font-size:8px;color:var(--amber2);letter-spacing:2px;display:block;margin-bottom:2px;}
-.calc-result-val{font-family:'Orbitron',monospace;font-size:16px;color:var(--amber);font-weight:700;}
-.masuda-input{width:60px;background:var(--bg3);border:1px solid var(--border2);color:var(--amber);font-family:'Share Tech Mono',monospace;font-size:12px;padding:4px 6px;outline:none;text-align:center;}
-.masuda-input:focus{border-color:var(--amber);}
-.masuda-input.green{color:var(--green);}
-.masuda-input.green:focus{border-color:var(--green);}
-.masuda-input.cyan{color:var(--cyan);}
-
-/* 0-IV META */
-.zero-iv-section{background:var(--bg2);border:1px solid var(--border2);padding:10px;margin-bottom:10px;}
-.zero-row{display:flex;align-items:center;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--border);font-family:'Share Tech Mono',monospace;font-size:10px;}
-.zero-row:last-child{border-bottom:none;}
-.zero-stat{color:var(--text2);}
-.zero-reason{color:var(--text3);font-size:8px;}
-.zero-badge{font-size:8px;padding:2px 5px;letter-spacing:1px;}
-.badge-req{background:rgba(255,61,90,0.15);border:1px solid #ff3d5a;color:#ff3d5a;}
-.badge-opt{background:rgba(176,107,255,0.15);border:1px solid #b06bff;color:#b06bff;}
-.badge-no{background:rgba(60,96,112,0.15);border:1px solid var(--text3);color:var(--text3);}
-
-/* BIBLE */
-.bible-entry{background:var(--bg2);border-left:2px solid var(--cyan3);padding:8px 10px;margin-bottom:6px;font-size:10px;}
-.bible-header{font-family:'Orbitron',monospace;font-size:8px;color:var(--cyan3);letter-spacing:2px;margin-bottom:4px;}
-.bible-text{color:var(--text2);line-height:1.6;}
-.bible-code{font-family:'Share Tech Mono',monospace;color:var(--green);font-size:10px;margin-top:4px;}
-
-/* BREED TARGET BADGE */
-.breed-target-badge{display:inline-block;font-family:'Share Tech Mono',monospace;font-size:8px;padding:2px 8px;letter-spacing:2px;margin-bottom:8px;}
-.badge-perfect{background:rgba(0,255,157,0.1);border:1px solid var(--green2);color:var(--green);}
-.badge-meta{background:rgba(176,107,255,0.1);border:1px solid #b06bff;color:#b06bff;}
-.badge-viable{background:rgba(0,245,255,0.1);border:1px solid var(--cyan3);color:var(--cyan2);}
-
-/* ABILITY */
-.ability-tag{display:inline-block;font-family:'Share Tech Mono',monospace;font-size:9px;padding:2px 6px;margin:2px;background:rgba(0,200,212,0.1);border:1px solid var(--cyan3);color:var(--cyan2);letter-spacing:1px;}
-.ability-tag.hidden{background:rgba(176,107,255,0.1);border-color:#b06bff;color:#b06bff;}
-
-/* UTILS */
-.loading{display:flex;align-items:center;gap:8px;color:var(--text3);font-family:'Share Tech Mono',monospace;font-size:10px;padding:10px 0;}
-.loader{width:12px;height:12px;border:1px solid var(--border2);border-top-color:var(--cyan);border-radius:50%;animation:spin 0.8s linear infinite;}
-@keyframes spin{to{transform:rotate(360deg)}}
-.terminal-line{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--text3);padding:3px 0;border-top:1px solid var(--border);}
-.terminal-line span{color:var(--cyan3);}
-.error-msg{color:var(--red);font-family:'Share Tech Mono',monospace;font-size:10px;padding:8px;border:1px solid rgba(255,61,90,0.3);background:rgba(255,61,90,0.05);}
-.section-divider{border:none;border-top:1px solid var(--border);margin:12px 0;}
-.center-panel{overflow-y:auto;max-height:calc(100vh - 53px);}
-.sidebar-left,.sidebar-right{overflow-y:auto;max-height:calc(100vh - 53px);}
-::-webkit-scrollbar{width:4px;}
-::-webkit-scrollbar-track{background:var(--bg);}
-::-webkit-scrollbar-thumb{background:var(--border2);}
-::-webkit-scrollbar-thumb:hover{background:var(--cyan3);}
-#prof-quote-btn{width:100%;margin-top:6px;font-size:10px;padding:6px;letter-spacing:2px;}
-
-/* MOBILE */
-@media(max-width:900px){
-  .grid{grid-template-columns:1fr;}
-  .sidebar-left,.sidebar-right,.center-panel{max-height:none;overflow-y:visible;}
-}
-</style>
+<link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 
 <div class="header">
   <div>
-    <div class="logo">OMNI-<span>MONOLITH</span> v5.0</div>
+    <div class="logo">OMNI-<span>MONOLITH</span> v6.0</div>
     <div style="font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--text3);letter-spacing:2px;margin-top:2px;">BREEDING PROFESSIONAL SUITE // CYBER-LAB EDITION</div>
   </div>
   <div class="header-info">
@@ -190,14 +23,18 @@ body::before{content:'';position:fixed;top:0;left:0;right:0;bottom:0;background:
   </div>
 </div>
 
+<datalist id="species-list"></datalist>
+
+<div class="team-bar" id="team-bar" aria-label="Active breeding projects"></div>
+
 <div class="grid">
 
-  <!-- LEFT: GENETIC SEQUENCER -->
+  <!-- ======================= LEFT: GENETIC SEQUENCER ======================= -->
   <div class="sidebar-left panel">
     <div class="panel-title">// GENETIC SEQUENCER</div>
     <div class="search-wrap">
-      <input class="cyber-input" id="poke-search" placeholder="enter pokémon name or id..." type="text">
-      <button class="cyber-btn" onclick="lookupPokemon()">SCAN</button>
+      <input class="cyber-input" id="poke-search" list="species-list" placeholder="enter pokémon name or id..." type="text" autocomplete="off">
+      <button class="cyber-btn" id="scan-btn">SCAN</button>
     </div>
     <div class="poke-display" id="poke-display">
       <div style="color:var(--text3);font-family:'Share Tech Mono',monospace;font-size:10px;padding-top:8px">
@@ -205,515 +42,273 @@ body::before{content:'';position:fixed;top:0;left:0;right:0;bottom:0;background:
       </div>
     </div>
 
-    <div class="panel-title">// IV AUDIT — GENETIC MATRIX</div>
-    <div class="iv-grid" id="iv-grid">
-      <div class="iv-cell"><span class="iv-label">HP</span><span class="iv-val iv-hi">--</span></div>
-      <div class="iv-cell"><span class="iv-label">ATK</span><span class="iv-val iv-hi">--</span></div>
-      <div class="iv-cell"><span class="iv-label">DEF</span><span class="iv-val iv-hi">--</span></div>
-      <div class="iv-cell"><span class="iv-label">SP.A</span><span class="iv-val iv-hi">--</span></div>
-      <div class="iv-cell"><span class="iv-label">SP.D</span><span class="iv-val iv-hi">--</span></div>
-      <div class="iv-cell"><span class="iv-label">SPE</span><span class="iv-val iv-hi">--</span></div>
+    <div class="panel-title">// BREEDING PROFILE</div>
+    <div class="zero-iv-section" id="breed-profile">
+      <div class="muted">&gt; SCAN TARGET TO POPULATE</div>
     </div>
 
     <div class="panel-title">// 0-IV META ANALYSIS</div>
     <div class="zero-iv-section" id="zero-iv-section">
-      <div style="color:var(--text3);font-family:'Share Tech Mono',monospace;font-size:9px">&gt; SCAN TARGET TO POPULATE MATRIX</div>
+      <div class="muted" style="font-size:9px">&gt; SCAN TARGET TO POPULATE MATRIX</div>
     </div>
 
     <div class="panel-title" style="margin-top:10px">// BASE STAT PROFILE</div>
-    <div id="stat-bars">
-      <div style="color:var(--text3);font-family:'Share Tech Mono',monospace;font-size:9px">&gt; NO DATA</div>
-    </div>
+    <div id="stat-bars"><div class="muted" style="font-size:9px">&gt; NO DATA</div></div>
+
+    <div class="panel-title" style="margin-top:12px">// ABILITY REGISTRY</div>
+    <div id="ability-registry" style="padding:4px 0"><span class="muted" style="font-size:9px">&gt; NO DATA</span></div>
+
+    <div class="panel-title" style="margin-top:12px">// EGG MOVE LOG <span id="egg-log-game" style="color:var(--text3)"></span></div>
+    <ul class="egg-moves-list" id="egg-moves-list">
+      <li style="border-left-color:var(--text3);color:var(--text3)"><span>SCAN A POKÉMON TO POPULATE LOG</span><span style="font-size:8px">--</span></li>
+    </ul>
   </div>
 
-  <!-- CENTER: OMNI-REDOX BIBLE + EGG MOVES -->
+  <!-- ======================= CENTER: WORKSPACE ======================= -->
   <div class="center-panel panel">
-    <div class="panel-title">// OMNI-REDOX BREEDING BIBLE</div>
-
-    <div style="display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap">
-      <button class="cyber-btn green" onclick="setBreedTarget('perfect')">5IV PERFECT</button>
-      <button class="cyber-btn amber" onclick="setBreedTarget('meta')">5IV + 0 TRICK</button>
-      <button class="cyber-btn" onclick="setBreedTarget('masuda')">MASUDA CHAIN</button>
-      <button class="cyber-btn" onclick="setBreedTarget('egg')">EGG MOVE PASS</button>
-    </div>
-
-    <div id="breed-target-display" style="margin-bottom:14px">
-      <div class="bible-entry">
-        <div class="bible-header">// PROTOCOL STANDBY</div>
-        <div class="bible-text">Select a breeding protocol above or scan a Pokémon to receive contextual guidance from the Omni-Redox archive. The Elder Council stands by at their stations.</div>
+    <div class="row" style="justify-content:space-between;margin-bottom:8px">
+      <div class="panel-title" style="margin:0;border:none;padding:0">// WORKSPACE</div>
+      <div class="field" style="flex-direction:row;align-items:center;gap:6px">
+        <label for="game-select">GAME</label>
+        <select class="cyber-select" id="game-select" style="width:auto"></select>
       </div>
     </div>
+    <nav class="nav-tabs" id="nav-tabs">
+      <button class="nav-tab active" data-view="planner">PLANNER</button>
+      <button class="nav-tab" data-view="eggmoves">EGG MOVE LAB</button>
+      <button class="nav-tab" data-view="odds">ODDS LAB</button>
+      <button class="nav-tab" data-view="ivcheck">IV CHECKER</button>
+      <button class="nav-tab" data-view="box">PARENT BOX</button>
+      <button class="nav-tab" data-view="bible">BIBLE</button>
+    </nav>
 
-    <div class="panel-title">// DOCTRINE — MATHEMATICAL PROTOCOLS</div>
+    <!-- ---------- PLANNER ---------- -->
+    <section class="view active" id="view-planner">
+      <div class="card">
+        <h3>&gt; QUICK PLAN</h3>
+        <p class="view-intro" style="margin-bottom:6px">Type your goal the way you'd say it, e.g. <em>"Jolly 5IV Garchomp shiny with Outrage"</em> or <em>"Brave trick room HA Hatterene"</em>.</p>
+        <div class="search-wrap" style="margin:0">
+          <input class="cyber-input" id="quick-input" placeholder="what do you want to breed?">
+          <button class="cyber-btn green" id="quick-btn">PLAN</button>
+        </div>
+      </div>
 
-    <div class="bible-entry">
-      <div class="bible-header">§ 1 — THE NATURE OF IV PERFECTION</div>
-      <div class="bible-text">A "perfect" IV spread in VGC is contextual, not absolute. The naïve definition—31 in every stat—is functionally incorrect for most competitive builds. IV perfection is the alignment of a Pokémon's genetic values with its intended role and the mechanical demands of its matchups. A Trick Room setter with 31 Speed is not perfect—it is broken.</div>
-      <div class="bible-code">&gt; TARGET_IVs = ROLE_REQUIREMENTS ∩ MATCHUP_DEMANDS</div>
-    </div>
+      <div class="card">
+        <h3>&gt; TARGET SPECIMEN</h3>
+        <div class="form-grid">
+          <div class="field"><label for="plan-species">Species</label><input class="cyber-field" id="plan-species" list="species-list" placeholder="e.g. garchomp" autocomplete="off"></div>
+          <div class="field"><label for="plan-nature">Nature</label><select class="cyber-select nature-select" id="plan-nature"></select></div>
+          <div class="field"><label for="plan-ability">Ability</label>
+            <select class="cyber-select" id="plan-ability"><option value="any">Any</option><option value="regular">Regular ability</option><option value="hidden">Hidden Ability</option></select></div>
+          <div class="field"><label for="plan-gender">Gender</label>
+            <select class="cyber-select" id="plan-gender"><option value="any">Any</option><option value="male">Male</option><option value="female">Female</option></select></div>
+          <div class="field"><label for="plan-shiny">Shiny</label>
+            <select class="cyber-select" id="plan-shiny"><option value="none">Not hunting</option><option value="masuda">Masuda</option><option value="masuda-charm">Masuda + Charm</option><option value="charm">Charm only</option><option value="base">Full odds</option></select></div>
+        </div>
+        <div class="field-label" style="margin-bottom:4px">IV SPREAD (31 / 0 / ANY)</div>
+        <div class="iv-input-row" id="plan-ivs"></div>
+        <div class="row">
+          <button class="cyber-btn btn-sm green" data-preset="6iv">6IV</button>
+          <button class="cyber-btn btn-sm" data-preset="phys">5IV PHYSICAL (ANY SP.A)</button>
+          <button class="cyber-btn btn-sm" data-preset="spec">5IV SPECIAL (0 ATK)</button>
+          <button class="cyber-btn btn-sm amber" data-preset="tr-phys">TRICK ROOM PHYSICAL</button>
+          <button class="cyber-btn btn-sm amber" data-preset="tr-spec">TRICK ROOM SPECIAL</button>
+        </div>
+        <div class="field-label" style="margin-bottom:4px">EGG MOVES <span id="plan-move-count">(scan or enter a species to load)</span></div>
+        <div class="move-pick" id="plan-moves"></div>
+        <div class="row">
+          <button class="cyber-btn green" id="plan-btn">BUILD BREEDING PLAN</button>
+          <button class="cyber-btn" id="plan-to-odds">OPEN IN ODDS LAB</button>
+          <button class="cyber-btn" id="plan-copy">COPY PLAN</button>
+        </div>
+      </div>
+      <div id="plan-output"></div>
+    </section>
 
-    <div class="bible-entry">
-      <div class="bible-header">§ 2 — THE 0-IV DOCTRINE</div>
-      <div class="bible-text">The 0-IV is not a flaw—it is a weapon. A Pokémon with 0 Speed IVs in Trick Room operates at maximum efficiency. A physical attacker with 0 Special Attack minimizes confusion self-damage. The Foul Play interaction—where a lower Attack IV reduces reflected damage—is standard professional preparation. Never breed a Trick Room setter with 31 Speed. This is architectural malpractice.</div>
-      <div class="bible-code">&gt; TRICK_ROOM_SPEED_IV = 0 // MANDATORY<br>&gt; FOUL_PLAY_TARGET: ATK_IV = 0 // REQUIRED<br>&gt; CONFUSION_IMMUNE: SPATK_IV = 0 // OPTIMAL</div>
-    </div>
+    <!-- ---------- EGG MOVE LAB ---------- -->
+    <section class="view" id="view-eggmoves">
+      <p class="view-intro">Pick a species and an egg move. The lab finds every Pokémon in a shared egg group that can pass that move in the selected game, and tells you whether it learns it directly (level-up, TM, tutor) or only as an egg move itself (chain breeding).</p>
+      <div class="card">
+        <h3>&gt; DONOR FINDER</h3>
+        <div class="form-grid">
+          <div class="field"><label for="em-species">Target species</label><input class="cyber-field" id="em-species" list="species-list" placeholder="e.g. dratini" autocomplete="off"></div>
+          <div class="field" style="justify-content:flex-end"><button class="cyber-btn" id="em-load">LOAD EGG MOVES</button></div>
+        </div>
+        <label class="check" id="em-mirror-wrap" style="margin-bottom:8px"><input type="checkbox" id="em-mirror"> Mirror Herb mode (Scarlet/Violet picnic: any Pokémon that knows the move, egg groups ignored)</label>
+        <div class="move-pick" id="em-moves"><span class="muted">&gt; load a species to list its egg moves</span></div>
+        <div id="em-results"></div>
+      </div>
+      <div class="card">
+        <h3>&gt; COMPATIBILITY CHECK</h3>
+        <div class="form-grid">
+          <div class="field"><label for="cc-a">Pokémon A</label><input class="cyber-field" id="cc-a" list="species-list" autocomplete="off"></div>
+          <div class="field"><label for="cc-b">Pokémon B</label><input class="cyber-field" id="cc-b" list="species-list" autocomplete="off"></div>
+          <div class="field" style="justify-content:flex-end"><button class="cyber-btn" id="cc-btn">CHECK</button></div>
+        </div>
+        <div id="cc-result"></div>
+      </div>
+    </section>
 
-    <div class="bible-entry">
-      <div class="bible-header">§ 3 — EGG MOVE INHERITANCE CHAIN</div>
-      <div class="bible-text">Egg moves cascade through lineage. A Pokémon can carry up to 4 egg moves, and via Nursery mechanics, these transfer through generations without losing purity. The critical error most breeders make is failing to audit egg move compatibility before beginning the chain. Discovering an incompatibility at step 7 of a 12-step chain is catastrophic and entirely preventable.</div>
-      <div class="bible-code">&gt; PRE_BREED_AUDIT: egg_moves.intersect(target_moves)<br>&gt; IF result.length &lt; target.length: ABORT_AND_REPLAN</div>
-    </div>
+    <!-- ---------- ODDS LAB ---------- -->
+    <section class="view" id="view-odds">
+      <p class="view-intro">Enter your two actual parents and what you want. Odds update live using Gen 6+ rules (Destiny Knot = 5 inherited stats, Everstone = locked nature, Hidden Ability 60% from the female or the non-Ditto parent). Leave an IV blank if you don't know it, and leave a target blank if you don't care about that stat.</p>
+      <div class="two-col" id="odds-parents"></div>
+      <div class="card">
+        <h3>&gt; TARGET OFFSPRING</h3>
+        <div class="field-label" style="margin-bottom:4px">TARGET IVs (blank = any)</div>
+        <div class="iv-input-row" id="odds-target-ivs"></div>
+        <div class="form-grid">
+          <div class="field"><label for="odds-nature">Nature</label><select class="cyber-select nature-select" id="odds-nature"></select></div>
+          <div class="field"><label for="odds-ability">Ability</label><select class="cyber-select" id="odds-ability"><option value="any">Any</option><option value="regular">Regular ability</option><option value="hidden">Hidden Ability</option></select></div>
+          <div class="field"><label for="odds-gender">Gender</label><select class="cyber-select" id="odds-gender"><option value="any">Any</option><option value="male">Male</option><option value="female">Female</option></select></div>
+          <div class="field"><label for="odds-ratio">Species gender ratio</label>
+            <select class="cyber-select" id="odds-ratio">
+              <option value="4">50% ♂ / 50% ♀</option><option value="1">87.5% ♂ / 12.5% ♀</option><option value="2">75% ♂ / 25% ♀</option>
+              <option value="6">25% ♂ / 75% ♀</option><option value="7">12.5% ♂ / 87.5% ♀</option><option value="0">100% ♂</option><option value="8">100% ♀</option><option value="-1">Genderless</option>
+            </select></div>
+        </div>
+        <div class="row">
+          <label class="check"><input type="checkbox" id="odds-shiny"> Must be shiny</label>
+          <label class="check"><input type="checkbox" id="odds-masuda"> Masuda</label>
+          <label class="check"><input type="checkbox" id="odds-charm"> Shiny Charm</label>
+        </div>
+      </div>
+      <div class="card" id="odds-result"></div>
+    </section>
 
-    <div class="bible-entry">
-      <div class="bible-header">§ 4 — THE MASUDA PROTOCOL</div>
-      <div class="bible-text">The Masuda Method (1/682.7 base, 1/512 with Shiny Charm) is mathematically straightforward but strategically complex. The primary error is not in the calculation—it is in the opportunity cost. The correct approach: breed the perfect IV specimen first, then hunt shinies from that specimen as the breeding parent. Inverting this sequence wastes approximately 87% of session time.</div>
-      <div class="bible-code">&gt; PHASE_1: breed_perfect_ivs(target_mon)<br>&gt; PHASE_2: masuda_hunt(parent=perfect_specimen)<br>&gt; EFFICIENCY_DELTA: +340% vs naive_approach</div>
-    </div>
+    <!-- ---------- IV CHECKER ---------- -->
+    <section class="view" id="view-ivcheck">
+      <p class="view-intro">Work out a Pokémon's IVs from its stat screen. Uses the scanned species' base stats (or type your own). Leave EVs at 0 for a freshly hatched Pokémon.</p>
+      <div class="card">
+        <div class="form-grid">
+          <div class="field"><label for="iv-species">Species</label><input class="cyber-field" id="iv-species" list="species-list" autocomplete="off"></div>
+          <div class="field" style="justify-content:flex-end"><button class="cyber-btn" id="iv-load">LOAD BASE STATS</button></div>
+          <div class="field"><label for="iv-level">Level</label><input class="cyber-field" id="iv-level" type="number" min="1" max="100" value="50"></div>
+          <div class="field"><label for="iv-nature">Nature</label><select class="cyber-select nature-select" id="iv-nature"></select></div>
+        </div>
+        <table class="data-table" id="iv-table"></table>
+        <p class="muted" style="margin-top:8px">Tip: check at a higher level for a narrower range. Hyper Training raises a stat as if its IV were 31 but doesn't change the IV a parent passes down.</p>
+      </div>
+    </section>
 
-    <div class="bible-entry">
-      <div class="bible-header">§ 5 — DESTINY KNOT MATHEMATICS</div>
-      <div class="bible-text">The Destiny Knot transmits 5 of the 12 combined parental IVs (6 from each parent) to offspring. The remaining 1 IV is randomly generated. This creates C(12,5) = 792 possible IV inheritance patterns per egg. A 5IV parent paired with a perfect Ditto yields 5/6 of the IV slots filled deterministically—the target stat becomes the sole variable. Plan for a minimum of 40 eggs.</div>
-      <div class="bible-code">&gt; KNOT_YIELD: C(12,5) = 792 patterns<br>&gt; P(perfect_5IV | 5IV_parent + 31_parent) ≈ 2.6%<br>&gt; MINIMUM_BATCH_SIZE: 40 eggs</div>
-    </div>
+    <!-- ---------- PARENT BOX ---------- -->
+    <section class="view" id="view-box">
+      <p class="view-intro">Your breeding stock, saved in this browser. Send any parent straight into the Odds Lab, or export the box as a file to back it up or move it to another device.</p>
+      <div class="card">
+        <h3>&gt; REGISTER PARENT</h3>
+        <div class="form-grid">
+          <div class="field"><label for="bx-species">Species</label><input class="cyber-field" id="bx-species" list="species-list" autocomplete="off"></div>
+          <div class="field"><label for="bx-nick">Nickname</label><input class="cyber-field" id="bx-nick" maxlength="24"></div>
+          <div class="field"><label for="bx-role">Gender</label>
+            <select class="cyber-select" id="bx-role"><option value="female">Female</option><option value="male">Male</option><option value="ditto">Ditto</option><option value="genderless">Genderless</option></select></div>
+          <div class="field"><label for="bx-nature">Nature</label><select class="cyber-select nature-select" id="bx-nature"></select></div>
+          <div class="field"><label for="bx-ball">Ball</label><input class="cyber-field" id="bx-ball" placeholder="e.g. beast ball" maxlength="24"></div>
+          <div class="field"><label for="bx-lang">Language / origin</label><input class="cyber-field" id="bx-lang" placeholder="e.g. JPN (for Masuda)" maxlength="24"></div>
+        </div>
+        <div class="field-label" style="margin-bottom:4px">IVs (blank = unknown)</div>
+        <div class="iv-input-row" id="bx-ivs"></div>
+        <div class="form-grid">
+          <div class="field" style="grid-column:span 2"><label for="bx-moves">Moves (comma separated)</label><input class="cyber-field" id="bx-moves" placeholder="outrage, scale shot"></div>
+          <div class="field" style="justify-content:flex-end"><label class="check"><input type="checkbox" id="bx-ha"> Has Hidden Ability</label></div>
+        </div>
+        <div class="row">
+          <button class="cyber-btn green" id="bx-save">SAVE TO BOX</button>
+          <button class="cyber-btn" id="bx-export">EXPORT BOX</button>
+          <label class="cyber-btn" for="bx-import" style="display:inline-block">IMPORT BOX</label>
+          <input type="file" id="bx-import" accept="application/json,.json" style="display:none">
+        </div>
+      </div>
+      <div class="box-list" id="box-list"></div>
+    </section>
 
-    <div class="bible-entry">
-      <div class="bible-header">§ 6 — NATURE INHERITANCE & EVERSTONE LOCK</div>
-      <div class="bible-text">The Everstone guarantees 100% nature inheritance from the holding parent. Female parent Everstone takes priority. Nature and IV breeding must never be conflated without Everstone—random nature variance across a 5IV hunt is the most common source of wasted eggs in amateur operations. A 4% nature hit rate without locking is not a workflow. It is chaos.</div>
-      <div class="bible-code">&gt; EVERSTONE_HOLDER = female_parent (priority)<br>&gt; P(nature_lock | Everstone) = 1.0<br>&gt; P(nature_lock | no_Everstone) = 0.04 // REJECT</div>
-    </div>
-
-    <div class="bible-entry">
-      <div class="bible-header">§ 7 — THE HIDDEN ABILITY PIPELINE</div>
-      <div class="bible-text">Hidden Abilities (HA) transmit through the female parent at a 60% rate. The male pathway requires an Ability Patch or a male HA specimen bred against a Ditto. A common oversight: breeding a HA female with a non-HA male results in 60% HA offspring, 40% base ability discard. If base ability is non-viable, factor the discard rate into total egg count projections.</div>
-      <div class="bible-code">&gt; HA_FEMALE → HA_OFFSPRING: P = 0.60<br>&gt; COMBINED_TARGET (HA + 5IV + nature) ≈ 1.3% per egg<br>&gt; EXPECTED_EGGS_TO_TARGET: ~77</div>
-    </div>
-
-    <div class="bible-entry">
-      <div class="bible-header">§ 8 — SPECIES COMPATIBILITY MATRIX</div>
-      <div class="bible-text">Egg groups define the compatibility matrix. Ditto is the universal donor, existing outside the standard matrix—it breeds with any species that produces eggs. Pokémon in the Undiscovered egg group (legendaries, baby forms) cannot breed. Evolved forms share egg groups with pre-evolutions, making pre-evolution breeding the efficiency standard. Smaller sprite, same genetics, faster egg cycles.</div>
-      <div class="bible-code">&gt; BREED_AT: lowest_evolution_in_chain<br>&gt; EXCEPTION: egg_moves requiring higher_evo_donor<br>&gt; DITTO: universal_donor (egg_group = NULL)</div>
-    </div>
-
-    <div class="bible-entry">
-      <div class="bible-header">§ 9 — THE EV ORTHOGONALITY PRINCIPLE</div>
-      <div class="bible-text">EV investment and IV breeding are orthogonal processes that must not be conflated. A freshly bred 5IV specimen begins with 0 EVs. EV training occurs post-breeding via battle, vitamins, feathers, or Pokérus. The professional error is attempting to compensate for IV deficiency with EV investment—the formulas are additive, not substitutable. A 0-IV stat cannot be rescued by EV points.</div>
-      <div class="bible-code">&gt; STAT = floor((2×BASE + IV + floor(EV/4)) × LVL/100 + ...)<br>&gt; EV_MAX_CONTRIBUTION: +63 at LV100<br>&gt; IV_MAX_CONTRIBUTION: +31 // NON-SUBSTITUTABLE</div>
-    </div>
-
-    <div class="bible-entry">
-      <div class="bible-header">§ 10 — SPEED TIER ENGINEERING</div>
-      <div class="bible-text">Speed tier engineering is the most consequential IV decision in competitive breeding. Before finalizing Speed IVs, map the relevant speed tiers: what does this Pokémon need to outspeed, tie with, or undercut? Undercutting—intentionally running slightly slower than a benchmark to outspeed after a single Speed drop—is a legal and strategic IV manipulation. Document your tier targets before breeding begins.</div>
-      <div class="bible-code">&gt; OUTSPEED: target_speed + 1<br>&gt; TIE: target_speed exactly (coin-flip)<br>&gt; UNDERCUT_TR: target_speed - 1 (wins TR matchup)</div>
-    </div>
-
-    <hr class="section-divider">
-    <div class="panel-title">// EGG MOVE INHERITANCE LOG</div>
-    <ul class="egg-moves-list" id="egg-moves-list">
-      <li style="border-left-color:var(--text3);color:var(--text3)">
-        <span>SCAN A POKÉMON TO POPULATE LOG</span><span style="font-size:8px">--</span>
-      </li>
-    </ul>
-
-    <hr class="section-divider">
-    <div class="panel-title">// ABILITY REGISTRY</div>
-    <div id="ability-registry" style="padding:4px 0">
-      <span style="color:var(--text3);font-family:'Share Tech Mono',monospace;font-size:9px">&gt; NO DATA</span>
-    </div>
+    <!-- ---------- BIBLE ---------- -->
+    <section class="view" id="view-bible">
+      <div class="panel-title">// OMNI-REDOX BREEDING BIBLE — PROTOCOLS</div>
+      <div style="display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap">
+        <button class="cyber-btn green" data-protocol="perfect">5IV PERFECT</button>
+        <button class="cyber-btn amber" data-protocol="meta">5IV + 0 TRICK</button>
+        <button class="cyber-btn" data-protocol="masuda">MASUDA CHAIN</button>
+        <button class="cyber-btn" data-protocol="egg">EGG MOVE PASS</button>
+      </div>
+      <div id="breed-target-display" style="margin-bottom:14px">
+        <div class="bible-entry">
+          <div class="bible-header">// PROTOCOL STANDBY</div>
+          <div class="bible-text">Select a breeding protocol above. The Elder Council stands by at their stations.</div>
+        </div>
+      </div>
+      <div class="panel-title">// DOCTRINE — MATHEMATICAL PROTOCOLS</div>
+      <div id="bible-doctrine"></div>
+    </section>
   </div>
 
-  <!-- RIGHT: ELDER COUNCIL + CALCULATORS -->
+  <!-- ======================= RIGHT: ELDER COUNCIL + TOOLS ======================= -->
   <div class="sidebar-right panel">
     <div class="panel-title">// ELDER COUNCIL</div>
-
     <div class="prof-tabs">
-      <div class="prof-tab active" onclick="selectProf('oak',this)">OAK</div>
-      <div class="prof-tab" onclick="selectProf('elm',this)">ELM</div>
-      <div class="prof-tab" onclick="selectProf('birch',this)">BIRCH</div>
-      <div class="prof-tab" onclick="selectProf('rowan',this)">ROWAN</div>
+      <div class="prof-tab active" data-prof="oak">OAK</div>
+      <div class="prof-tab" data-prof="elm">ELM</div>
+      <div class="prof-tab" data-prof="birch">BIRCH</div>
+      <div class="prof-tab" data-prof="rowan">ROWAN</div>
     </div>
-
     <div class="prof-bubble" id="prof-bubble">
       <div class="prof-name-tag">
         <span id="prof-portrait">🔬</span>
         <span class="oak-col" id="prof-name-tag">PROFESSOR OAK</span>
         <span style="color:var(--text3);font-size:8px" id="prof-gen">// GEN 1</span>
       </div>
-      <div class="prof-text" id="prof-quote">"Lime. You've returned to the station. Good. The genetics don't audit themselves, and frankly, most trainers wouldn't know a Destiny Knot interaction if it bred them a 0-Speed Ditto."</div>
-      <div class="grumble" id="prof-grumble">&gt; GRUMBLE: "Back in Pallet, we bred by hand. Uphill. Both ways."</div>
+      <div class="prof-text" id="prof-quote"></div>
+      <div class="grumble" id="prof-grumble"></div>
     </div>
-    <button class="cyber-btn" id="prof-quote-btn" onclick="cycleQuote()">GET COUNCIL ADVICE ↻</button>
+    <button class="cyber-btn" id="prof-quote-btn">GET COUNCIL ADVICE ↻</button>
 
     <hr class="section-divider">
     <div class="panel-title">// MASUDA METHOD CALC</div>
     <div class="calc-section">
-      <div class="calc-title">&gt; PROBABILITY ENGINE</div>
+      <div class="calc-title">&gt; PROBABILITY ENGINE (GEN 6+)</div>
+      <div class="calc-row">
+        <div class="calc-label">MASUDA</div>
+        <input type="checkbox" id="masuda-check" checked style="accent-color:var(--amber);width:14px;height:14px;">
+      </div>
       <div class="calc-row">
         <div class="calc-label">SHINY CHARM</div>
-        <input type="checkbox" id="charm-check" onchange="calcMasuda()" style="accent-color:var(--amber);width:14px;height:14px;">
-        <span style="font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--text3);margin-left:2px">ACTIVE</span>
+        <input type="checkbox" id="charm-check" style="accent-color:var(--amber);width:14px;height:14px;">
       </div>
       <div class="calc-row">
-        <div class="calc-label">EGGS BRED</div>
-        <input class="masuda-input" type="number" id="egg-count" value="0" min="0" oninput="calcMasuda()">
+        <div class="calc-label">EGGS HATCHED</div>
+        <input class="masuda-input" type="number" id="egg-count" value="0" min="0">
+        <button class="cyber-btn btn-sm" id="egg-plus" title="add one egg">+1</button>
       </div>
+      <input type="range" id="egg-slider" min="0" max="3000" step="1" value="0" style="width:100%;accent-color:var(--amber)" aria-label="Eggs hatched">
       <div class="calc-result">
-        <span class="calc-result-label">P(SHINY FOUND)</span>
+        <span class="calc-result-label">ODDS PER EGG</span>
+        <div class="calc-result-val" style="font-size:13px" id="masuda-rate">1/683</div>
+      </div>
+      <div class="calc-result" style="margin-top:4px">
+        <span class="calc-result-label">P(≥1 SHINY SO FAR)</span>
         <div class="calc-result-val" id="masuda-prob">0.00%</div>
       </div>
       <div class="calc-result" style="margin-top:4px;border-color:var(--cyan3)">
-        <span class="calc-result-label" style="color:var(--cyan3)">EXPECTED EGGS</span>
-        <div class="calc-result-val" style="color:var(--cyan);font-size:13px" id="masuda-expected">~683</div>
-      </div>
-    </div>
-
-    <div class="panel-title">// IV CHAIN EFFICIENCY</div>
-    <div class="calc-section">
-      <div class="calc-title">&gt; EXPECTED EGGS CALC</div>
-      <div class="calc-row">
-        <div class="calc-label">TARGET IVs</div>
-        <input class="masuda-input green" type="number" id="target-ivs" value="5" min="1" max="6" oninput="calcIVchain()">
-      </div>
-      <div class="calc-row">
-        <div class="calc-label">PARENT IVs</div>
-        <input class="masuda-input cyan" type="number" id="parent-ivs" value="5" min="0" max="6" oninput="calcIVchain()">
-      </div>
-      <div class="calc-result" style="border-color:var(--green2)">
-        <span class="calc-result-label" style="color:var(--green2)">EXPECTED EGGS</span>
-        <div class="calc-result-val" style="color:var(--green);font-size:13px" id="iv-expected">~25</div>
+        <span class="calc-result-label" style="color:var(--cyan3)">EGGS FOR 50% / 90%</span>
+        <div class="calc-result-val" style="color:var(--cyan);font-size:13px" id="masuda-expected">--</div>
       </div>
     </div>
 
     <hr class="section-divider">
     <div class="panel-title">// TERMINAL LOG</div>
     <div id="terminal-log" style="max-height:150px;overflow-y:auto">
-      <div class="terminal-line"><span>&gt;</span> OMNI-MONOLITH v5.0 BOOT SEQUENCE</div>
+      <div class="terminal-line"><span>&gt;</span> OMNI-MONOLITH v6.0 BOOT SEQUENCE</div>
       <div class="terminal-line"><span>&gt;</span> OPERATOR LIME IDENTIFIED — WELCOME BACK</div>
-      <div class="terminal-line"><span>&gt;</span> POKEAPI HANDSHAKE: READY</div>
       <div class="terminal-line"><span>&gt;</span> ELDER COUNCIL: ONLINE (4 PROFESSORS)</div>
-      <div class="terminal-line"><span>&gt;</span> BIBLE LOADED: 10 DOCTRINES</div>
-      <div class="terminal-line"><span>&gt;</span> AWAITING SPECIMEN INPUT...</div>
     </div>
   </div>
-
 </div>
 
-<script>
-// ============================================================
-// ELDER COUNCIL — 80-QUOTE ENGINE
-// ============================================================
-const COUNCIL = {
-  oak:{
-    name:'PROFESSOR OAK',gen:'GEN 1',col:'oak-col',portrait:'🔬',
-    quotes:[
-      ["Lime. You've returned to the station. Good. The genetics don't audit themselves, and frankly, most trainers wouldn't know a Destiny Knot interaction if it bred them a 0-Speed Ditto.","Back in Pallet, we bred by hand. Uphill. Both ways."],
-      ["A 31 Speed IV on a Trick Room setter is not a 'safe default.' It is evidence of someone who has not read the Bible. The station has the Bible. Read it.","In my day, we called it a mistake. Now it's called a 'meta choice.' It's still a mistake."],
-      ["The Destiny Knot passes 5 of 12 IVs. That is not magic—it is combinatorics. C(12,5) = 792 possible patterns. Study the math before you touch the Nursery.","I wrote the original IV probability tables on a napkin. An actual napkin. With a pen. It held up."],
-      ["Lime's methodology is correct: breed the perfect specimen first, hunt the shiny from that stock. Inverting the order wastes approximately 87% of session time.","The number of perfect shinies I've seen ruined by wrong natures is a tragedy I carry daily."],
-      ["The Everstone does not 'help'—it guarantees. There is a critical difference between those two words. Learn it before breeding a single egg.","Young trainers act like a 4% nature hit rate is acceptable. It is not. It has never been. It will never be."],
-      ["Research is the foundation. Even I do not trust memory alone when the genomic database exists. Lime built this station to prevent that category of error.","There are 151 original species. I know all of them. I still look things up. Humility is a professional virtue."],
-      ["A breeding chain without documentation is not a chain. It is a prayer. This station is documentation infrastructure. Use it accordingly.","I have filled forty-seven notebooks with breeding records. My handwriting has deteriorated. The data has not."],
-      ["The physical/special split in generation four was not optional to understand—it was foundational. A physical attacker running 31 Special Attack IVs in Gen 4 onward is carrying dead weight.","Some things change the game entirely. The split was one of them. You adapt or you lose. Simple."],
-      ["Egg groups are not arbitrary taxonomy. They encode the biological reality of reproductive compatibility. Memorize them or use the scanner. Both are acceptable.","I classified the first egg groups in 1996. Some people still get them wrong. I find this simultaneously baffling and deeply personal."],
-      ["Hidden Abilities represent the frontier of competitive breeding. The 60% transmission rate is a hard constraint, not a suggestion. Plan your discard rate before you begin.","I discovered the existence of Hidden Abilities in field research. The paperwork to get it recognized took three years. Science moves slowly when bureaucracy is involved."],
-    ]
-  },
-  elm:{
-    name:'PROFESSOR ELM',gen:'GEN 2',col:'elm-col',portrait:'🧬',
-    quotes:[
-      ["The egg move inheritance chain is a lineage document. Every move has a biological history. Audit it before you breed—not after.","I discovered egg moves and some people still don't use them correctly. It's... fine. I'm fine."],
-      ["When I say 'pre-breed audit,' I mean it as a commandment. An incompatible egg move discovered at step 7 of 12 is a career-defining regret.","I once watched a trainer breed 200 eggs before checking compatibility. I aged ten years that day. I was already tired."],
-      ["The breeding mechanics I documented are still the substrate of modern competitive preparation. Lime understands this lineage, which is why this station was built correctly.","Nobody reads the primary research anymore. They watch a four-minute video. The video is usually wrong about something important."],
-      ["Egg groups are the taxonomy of compatibility. Ditto sits outside this system as a universal donor—that exception is not a loophole, it is a designed affordance.","The Ditto exception was not in the original spec. It emerged from the mechanics. We kept it. The community never forgave us for how useful it became."],
-      ["The 60% Hidden Ability transmission rate is not a bug—it is deliberate balance. Factor the 40% discard into your egg count projections before you begin a chain.","We argued about that percentage for six months internally. The 60% camp won. Statistically, they made the correct argument. I was in the 75% camp. I still think I was right."],
-      ["Chain breeding requires you to hold the entire dependency graph in working memory. Lime uses this station to externalize that graph. This is correct cognitive architecture.","My own research notes are color-coded by egg group. Seventeen colors. My spouse does not understand why. The data does not care about understanding."],
-      ["A Pokémon bred for egg moves but with incorrect IVs is not a product—it is a prototype. Prototypes are not released into competition.","I have a drawer of prototypes. They have incorrect natures, wrong abilities, suboptimal IVs. I keep them because discarding them felt unkind. This is not rational. I know."],
-      ["The Breeding Bible in this station operationalizes the core principles I established in generation two research. Reading it is not optional for a professional operation.","Primary sources matter. I am a primary source. Please cite me when you win your regional. I have never been cited at a regional. This is a documented grievance."],
-      ["Move compatibility auditing is the single highest-leverage pre-chain investment. One hour of audit saves forty hours of re-breeding. The math is not close.","I audited a trainer's chain once, found three incompatibilities, and prevented approximately sixteen hours of wasted effort. They thanked me. Then forgot to use an Everstone. I wept."],
-      ["The Nursery mechanics allow up to four egg moves to stack on a single carrier. This carrier paradigm is the correct approach for complex multi-move inheritance chains.","Stacking four egg moves on a carrier before introducing to the target species is generation two methodology that still applies today. The fundamentals do not expire."],
-    ]
-  },
-  birch:{
-    name:'PROFESSOR BIRCH',gen:'GEN 3',col:'birch-col',portrait:'🌿',
-    quotes:[
-      ["Field data confirms it: trainers who skip the 0-IV audit lose 23% more Trick Room matches than those who don't. I have this data. Lime has this data. Act on it.","I catalogued 386 species. By hand. In the field. In rain. You can run one probability calculation before breeding."],
-      ["Nature interacts with IV investment in ways most players still misattribute. The modifier is fixed—0.9x or 1.1x—but the IV baseline it multiplies is your engineering constraint.","Some days I miss when stats were just numbers. Then I remember the data is richer now. Then I remember how long the data took to collect. Mixed feelings."],
-      ["Lime's insistence on pre-chain auditing reflects the correct field methodology: characterize your target completely before beginning collection. This is not caution—it is professionalism.","Three hours of planning prevents thirty hours of re-breeding. I have proven this empirically. In the field. Multiple times. With mud on my shoes."],
-      ["The Move Tutor and TM system expands the legal move pool significantly. Always cross-reference before concluding an egg move is the only acquisition path for a target move.","I once hiked 40 kilometers to verify a move tutor location. The data was worth it. My knees are not fully recovered. This was fifteen years ago."],
-      ["A Pokémon's field viability and its competitive viability are not the same optimization target. The Omni-Redox Bible addresses competitive utility exclusively. Do not conflate them.","I study field populations. Competitive breeding is almost the opposite of field observation. I find both fascinating. Most people find one or the other. Lime understands both."],
-      ["Documentation is not bureaucracy—it is the mechanism by which knowledge survives the individual practitioner. The Monolith is documentation infrastructure. Its value compounds over time.","My field notes from 2002 are still referenced in contemporary research. I did not know they would be valuable when I wrote them. Write everything down. Always."],
-      ["The EV and IV systems are orthogonal. A 0-IV stat cannot be compensated by EV investment. The formulas are additive within each domain, not substitutable across domains.","I explain this distinction to new researchers regularly. It takes about twelve minutes. The confusion usually stems from not reading the base formula carefully. Read the formula."],
-      ["Speed tier engineering is the most consequential IV decision in a competitive build. Map your target tiers before breeding. The station's scan output gives you the baseline data.","In the field, speed determines survival. In competition, speed determines initiative. The mathematics are different but the principle is the same: know your tiers or lose them."],
-      ["The Ability system introduced in generation three added a layer of strategic depth that breeding operations must account for. Hidden Abilities in particular require dedicated pipeline planning.","I was part of the team that proposed the Ability system. In hindsight, Hidden Abilities were the most impactful design decision in that proposal. The competitive scene proved it."],
-      ["Consistency in methodology is not rigidity—it is the prevention of variance-induced errors. Lime's station enforces consistent methodology across all breeding operations. This is its core value.","Field research and competitive breeding both require repeatable protocols. Ad hoc approaches produce ad hoc results. The Monolith exists to prevent ad hoc approaches."],
-    ]
-  },
-  rowan:{
-    name:'PROFESSOR ROWAN',gen:'GEN 4',col:'rowan-col',portrait:'📐',
-    quotes:[
-      ["The Sinnoh breeding documentation established the modern EV and IV interaction model. That work was not casual. Neither should your preparation be.","I have a very specific look I give to trainers who breed without planning. Lime does not receive this look. This is a significant professional distinction."],
-      ["Physical/Special split changed everything. A 0 Special Attack IV on a physical attacker is not optional—it is the professional standard post-Diamond and Pearl.","The split was the most significant mechanical change in competitive history. Many practitioners still haven't fully adjusted. It has been years. Adjust."],
-      ["Competitive breeding is applied mathematics. The poetic element—the bond with the Pokémon—is real but orthogonal to the genetic calculation. Both can coexist.","Sentiment and science are not enemies. They should not interfere with each other during the breeding calculation phase. That is all I ask."],
-      ["A chain without documentation is not a chain—it is guesswork. Lime uses this station as a documentation layer. This is correct professional practice and I endorse it completely.","I keep breeding logs dating back to 2007. They are indexed. Cross-referenced. Stored in archival binders. This is not excessive. This is how knowledge survives."],
-      ["The Destiny Knot's 5-IV inheritance mechanic was the pivotal efficiency unlock in breeding history. Without it, competitive breeding timelines extend by an order of magnitude.","Before the Destiny Knot mechanic was properly understood by the community, the expected egg count for a 6IV specimen was... substantial. We do not discuss those timelines openly."],
-      ["I do not make predictions without evidence. The 0-IV meta that Lime documents here is supported by match outcome data across thousands of VGC games. It is not theory. It is observation.","Theories become doctrine when they survive enough rounds of contradiction. The 0-IV doctrine has survived every round. It is doctrine. Treat it accordingly."],
-      ["The Everstone mechanic is the single most underutilized tool in amateur breeding operations. 100% nature lock at zero additional cost. There is no reason to breed without it.","I included the Everstone analysis in three separate research papers. It received twelve citations. Twelve. The breeding community numbers in the millions. Twelve citations. I reflect on this."],
-      ["Speed tier architecture requires knowing your benchmark targets before a single egg is produced. The station's scan output provides the base stats. The tier math is yours to do.","I constructed a complete speed tier chart in 2007. It required six months of data collection. It was immediately superseded by a new game release. Science. Beautiful, frustrating science."],
-      ["The Hidden Ability transmission pipeline is a resource allocation problem. Ability Patches represent a premium shortcut. Factor cost-benefit before choosing the patch versus breeding path.","Resource allocation in research is the same as resource allocation in breeding. You have finite time and materials. Optimize the allocation or accept suboptimal outcomes."],
-      ["Lime's station integrates the Elder Council not as decoration, but as a pedagogical layer. The character-driven guidance reinforces doctrine retention. This was a correct design decision.","I was initially skeptical of the 'personality engine' concept. I have revised this position. Data retention improves with narrative context. The Elder Council is pedagogically sound."],
-    ]
-  }
-};
+<div class="toast" id="toast"></div>
 
-let currentProf = 'oak';
-const quoteIdx = {oak:0,elm:0,birch:0,rowan:0};
-
-function selectProf(prof, el) {
-  currentProf = prof;
-  document.querySelectorAll('.prof-tab').forEach(t => t.classList.remove('active'));
-  if(el) el.classList.add('active');
-  renderProfQuote();
-}
-
-function renderProfQuote() {
-  const p = COUNCIL[currentProf];
-  const idx = quoteIdx[currentProf] % p.quotes.length;
-  const [quote, grumble] = p.quotes[idx];
-  document.getElementById('prof-portrait').textContent = p.portrait;
-  const nameEl = document.getElementById('prof-name-tag');
-  nameEl.textContent = p.name;
-  nameEl.className = p.col;
-  document.getElementById('prof-gen').textContent = '// ' + p.gen;
-  document.getElementById('prof-quote').textContent = '"' + quote + '"';
-  document.getElementById('prof-grumble').textContent = '> GRUMBLE: "' + grumble + '"';
-}
-
-function cycleQuote() {
-  quoteIdx[currentProf] = (quoteIdx[currentProf] + 1) % COUNCIL[currentProf].quotes.length;
-  renderProfQuote();
-  addLog('COUNCIL QUERY: ' + COUNCIL[currentProf].name + ' advises.');
-}
-
-// ============================================================
-// POKEAPI ENGINE
-// ============================================================
-async function lookupPokemon() {
-  const query = document.getElementById('poke-search').value.trim().toLowerCase().replace(/\s+/g,'-');
-  if (!query) return;
-  addLog('SCANNING: ' + query.toUpperCase());
-
-  const loading = (id) => document.getElementById(id).innerHTML = `<div class="loading"><div class="loader"></div>SEQUENCING...</div>`;
-  loading('poke-display'); loading('egg-moves-list'); loading('stat-bars'); loading('ability-registry'); loading('zero-iv-section');
-
-  try {
-    // Step 1: fetch pokemon data
-    const pokeRes = await fetch('https://pokeapi.co/api/v2/pokemon/' + query);
-    if (!pokeRes.ok) throw new Error('Specimen not found: ' + query);
-    const poke = await pokeRes.json();
-    addLog('POKEMON DATA OK — ID #' + poke.id);
-
-    // Step 2: fetch species using the URL embedded in the pokemon response
-    // This correctly resolves all forms (e.g. wormadam-plant → wormadam, garchomp → garchomp)
-    let species = null;
-    const speciesUrl = poke.species && poke.species.url;
-    if (speciesUrl) {
-      try {
-        const speciesRes = await fetch(speciesUrl);
-        if (speciesRes.ok) {
-          species = await speciesRes.json();
-          addLog('SPECIES OK: ' + species.name.toUpperCase());
-        } else {
-          addLog('SPECIES HTTP ' + speciesRes.status + ' — PARTIAL DATA');
-        }
-      } catch(se) {
-        addLog('SPECIES FETCH ERROR — CONTINUING WITH PARTIAL DATA');
-      }
-    }
-
-    renderPokemon(poke, species);
-    renderIVAudit(poke);
-    renderStats(poke.stats);
-    renderEggMoves(poke);
-    renderAbilities(poke.abilities);
-    render0IVMeta(poke);
-    addLog('SEQUENCE COMPLETE: ' + poke.name.toUpperCase() + ' (#' + poke.id + ')');
-  } catch(e) {
-    document.getElementById('poke-display').innerHTML = `<div class="error-msg">&gt; ERROR: ${e.message}</div>`;
-    addLog('ERROR: ' + e.message.toUpperCase());
-  }
-}
-
-function renderPokemon(poke, species) {
-  const name = poke.name.replace(/-/g,' ').toUpperCase();
-  const types = poke.types.map(t => t.type.name);
-  const sprite = poke.sprites?.front_default || '';
-  const eggGroups = species ? species.egg_groups.map(e => e.name.toUpperCase()).join(' / ') : '--';
-  const gr = species ? species.gender_rate : -1;
-  const gender = gr === -1 ? 'GENDERLESS' : `♂ ${Math.round((1-gr/8)*100)}% / ♀ ${Math.round(gr/8*100)}%`;
-  const captureRate = species ? species.capture_rate : '--';
-  document.getElementById('poke-display').innerHTML = `
-    <div>
-      <div class="poke-name">${name}</div>
-      <div class="poke-id">#${String(poke.id).padStart(3,'0')} // EGG GROUP: ${eggGroups}</div>
-      <div class="types">${types.map(t=>`<span class="type-badge type-${t}">${t.toUpperCase()}</span>`).join('')}</div>
-      ${sprite?`<img class="poke-sprite" src="${sprite}" width="64" height="64" alt="${name}">`:''}
-      <div style="font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--text3);margin-top:4px">GENDER: <span style="color:var(--text2)">${gender}</span></div>
-      <div style="font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--text3)">HEIGHT: <span style="color:var(--text2)">${(poke.height/10).toFixed(1)}m</span> &nbsp; WEIGHT: <span style="color:var(--text2)">${(poke.weight/10).toFixed(1)}kg</span></div>
-      <div style="font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--text3)">CATCH RATE: <span style="color:var(--text2)">${captureRate}</span></div>
-    </div>`;
-}
-
-function renderIVAudit(poke) {
-  const SM = {hp:'HP',attack:'ATK',defense:'DEF','special-attack':'SP.A','special-defense':'SP.D',speed:'SPE'};
-  const keys = ['hp','attack','defense','special-attack','special-defense','speed'];
-  const stats = {};
-  poke.stats.forEach(s => stats[s.stat.name] = s.base_stat);
-  document.getElementById('iv-grid').innerHTML = keys.map(k => {
-    const b = stats[k]||0;
-    const pct = Math.round((b/255)*100);
-    const cls = pct>=80?'iv-31':pct>=50?'iv-hi':pct>=30?'iv-mid':'iv-lo';
-    return `<div class="iv-cell"><span class="iv-label">${SM[k]}</span><span class="iv-val ${cls}">${b}</span></div>`;
-  }).join('');
-}
-
-function renderStats(stats) {
-  const SM = {hp:'HP',attack:'ATK',defense:'DEF','special-attack':'SPA','special-defense':'SPD',speed:'SPE'};
-  document.getElementById('stat-bars').innerHTML = stats.map(s => {
-    const pct = Math.round((s.base_stat/255)*100);
-    const col = pct>=70?'var(--green)':pct>=45?'var(--cyan)':pct>=25?'var(--amber)':'var(--red)';
-    return `<div class="stat-row">
-      <div class="stat-name">${SM[s.stat.name]||s.stat.name.substring(0,3).toUpperCase()}</div>
-      <div class="stat-bar"><div class="stat-fill" style="width:${pct}%;background:${col}"></div></div>
-      <div class="stat-num">${s.base_stat}</div>
-    </div>`;
-  }).join('');
-}
-
-function renderEggMoves(poke) {
-  const ems = poke.moves.filter(m => m.version_group_details.some(d => d.move_learn_method.name === 'egg'));
-  if (!ems.length) {
-    document.getElementById('egg-moves-list').innerHTML = '<li style="border-left-color:var(--text3);color:var(--text3)"><span>NO EGG MOVES IN DATABASE</span><span style="font-size:8px">--</span></li>';
-    return;
-  }
-  document.getElementById('egg-moves-list').innerHTML = ems.slice(0,16).map(m => {
-    const mn = m.move.name.replace(/-/g,' ').toUpperCase();
-    return `<li><span>${mn}</span><span style="font-size:8px;padding:1px 5px;background:rgba(0,200,212,0.1);border:1px solid var(--cyan3);color:var(--cyan2);letter-spacing:1px">EGG</span></li>`;
-  }).join('');
-}
-
-function renderAbilities(abilities) {
-  document.getElementById('ability-registry').innerHTML = abilities.map(a => {
-    const n = a.ability.name.replace(/-/g,' ').toUpperCase();
-    const cls = a.is_hidden ? 'ability-tag hidden' : 'ability-tag';
-    return `<span class="${cls}">${n}${a.is_hidden?' [HA]':''}</span>`;
-  }).join('');
-}
-
-function render0IVMeta(poke) {
-  const stats = {};
-  poke.stats.forEach(s => stats[s.stat.name] = s.base_stat);
-  const isPhysical = stats['attack'] > stats['special-attack'];
-  const speedStat = stats['speed'];
-
-  const rows = [
-    {stat:'SPEED', reason: speedStat <= 70 ? 'LOW SPE — TRICK ROOM VIABLE' : 'HIGH SPE — TR OPTION EXISTS',
-     badge: speedStat <= 70 ? 'badge-req' : 'badge-opt', label: speedStat <= 70 ? 'REQUIRED' : 'SITUATIONAL'},
-    {stat:'SP.ATK', reason: isPhysical ? 'PHYSICAL ATTACKER — FOUL PLAY / CONFUSION' : 'SPECIAL/MIXED ATTACKER',
-     badge: isPhysical ? 'badge-req' : 'badge-no', label: isPhysical ? 'REQUIRED' : 'NOT NEEDED'},
-    {stat:'ATTACK', reason:'FOUL PLAY INTERACTION TARGET',
-     badge:'badge-opt', label:'SITUATIONAL'},
-    {stat:'HP', reason:'DAMAGE CALC ROUNDING (AVOID)',
-     badge:'badge-no', label:'AVOID'},
-  ];
-
-  document.getElementById('zero-iv-section').innerHTML = `
-    <div style="font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--amber);letter-spacing:2px;margin-bottom:6px">&gt; 0-IV VIABILITY MATRIX</div>
-    ${rows.map(r=>`<div class="zero-row">
-      <div><div class="zero-stat">${r.stat}</div><div class="zero-reason">${r.reason}</div></div>
-      <span class="zero-badge ${r.badge}">${r.label}</span>
-    </div>`).join('')}`;
-}
-
-// ============================================================
-// BREEDING PROTOCOLS
-// ============================================================
-const PROTOCOLS = {
-  perfect:{badge:'badge-perfect',label:'5IV PERFECT PROTOCOL',title:'§ PROTOCOL: 5IV/6IV ATTAINMENT',
-    text:'Phase 1: Acquire a 5IV parent in the target species or Ditto pool. Equip Destiny Knot on the higher-IV parent. Equip Everstone on the nature-locked parent. Phase 2: Breed until a 5IV offspring with correct nature is produced (~25–40 eggs). Phase 3: Use this 5IV offspring as the new parent. Repeat until target IV spread confirmed. Log every deviation from expected yield.',
-    code:'P(5IV | 5IV_parent + KNOT) ≈ 1/32 per egg\nP(correct_nature | EVERSTONE) = 1.0\nEXPECTED_EGGS_TO_TARGET: 25–40'},
-  meta:{badge:'badge-meta',label:'5IV + 0-IV TRICK ROOM PROTOCOL',title:'§ PROTOCOL: 0-IV META BREEDING',
-    text:'Target spread for Trick Room physical attacker: 31/31/31/0/31/0. CRITICAL: Speed IV must not exceed 0 for TR setters—this is architectural malpractice. Special Attack 0-IV is mandatory for all physical attackers post-Gen 4 split. Consult the 0-IV Meta Matrix in the left panel for contextual analysis of the scanned specimen.',
-    code:'TRICK_ROOM_PHYSICAL: 31/31/31/0/31/0\nFOUL_PLAY_AWARE:     31/0/31/X/31/0\nCONFUSION_IMMUNE:    31/31/31/0/31/0'},
-  masuda:{badge:'badge-viable',label:'MASUDA METHOD SHINY PROTOCOL',title:'§ PROTOCOL: MASUDA SHINY CHAIN',
-    text:'PHASE 1 (mandatory): Breed the perfect IV specimen with correct nature and moves. This is the shiny hunting parent—do not skip this phase. PHASE 2: Introduce foreign-language Ditto or foreign parent. Use the Masuda Calculator (right panel) to track cumulative probability. Expected eggs: 341 with Shiny Charm, 683 without. Never hunt a shiny without a perfect parent in stock.',
-    code:'BASE_SHINY_RATE: 1/4096\nMASUDA_MODIFIER: ×6 → 1/682.7\nWITH_CHARM: ×3 base → 1/341 Masuda+Charm'},
-  egg:{badge:'badge-viable',label:'EGG MOVE CHAIN PROTOCOL',title:'§ PROTOCOL: EGG MOVE INHERITANCE',
-    text:'Step 1: Identify all target egg moves via the scan engine. Step 2: Identify male donor species for each move. Step 3: Audit egg group compatibility—all donors must share a group with the target. Step 4: Chain-breed all moves onto a single male carrier if multiple moves are required. Step 5: Breed carrier with target female. ABORT and replan if compatibility audit fails at any step.',
-    code:'donors.forEach(d => assert(d.eggGroup ∩ target.eggGroup !== ∅))\nIF audit_fails: ABORT_AND_REPLAN\nELSE: begin_chain(carrier → target_female)'}
-};
-
-function setBreedTarget(key) {
-  const p = PROTOCOLS[key];
-  document.getElementById('breed-target-display').innerHTML = `
-    <span class="breed-target-badge ${p.badge}">${p.label}</span>
-    <div class="bible-entry">
-      <div class="bible-header">${p.title}</div>
-      <div class="bible-text">${p.text}</div>
-      <div class="bible-code">${p.code.split('\n').map(l=>'&gt; '+l).join('<br>')}</div>
-    </div>`;
-  addLog('PROTOCOL LOADED: ' + p.label);
-}
-
-// ============================================================
-// CALCULATORS
-// ============================================================
-function calcMasuda() {
-  const charm = document.getElementById('charm-check').checked;
-  const eggs = parseInt(document.getElementById('egg-count').value)||0;
-  const rate = charm ? 1/341 : 1/682.7;
-  const prob = (1 - Math.pow(1-rate, eggs))*100;
-  const exp = Math.round(1/rate);
-  document.getElementById('masuda-prob').textContent = prob.toFixed(2) + '%';
-  document.getElementById('masuda-expected').textContent = '~' + exp + ' eggs';
-}
-
-function calcIVchain() {
-  const target = Math.min(6, Math.max(1, parseInt(document.getElementById('target-ivs').value)||5));
-  const parent = Math.min(6, Math.max(0, parseInt(document.getElementById('parent-ivs').value)||5));
-  // Simplified expected eggs: base 32 per IV slot, adjusted by parent quality
-  const missingIVs = Math.max(0, target - parent);
-  const baseEggs = target <= 5 ? 32 : 1024;
-  const adj = missingIVs > 0 ? baseEggs * Math.pow(1.5, missingIVs) : baseEggs;
-  document.getElementById('iv-expected').textContent = '~' + Math.round(adj) + ' eggs';
-}
-
-// ============================================================
-// TERMINAL LOG
-// ============================================================
-function addLog(msg) {
-  const log = document.getElementById('terminal-log');
-  const el = document.createElement('div');
-  el.className = 'terminal-line';
-  el.innerHTML = '<span>&gt;</span> ' + msg;
-  log.appendChild(el);
-  log.scrollTop = log.scrollHeight;
-}
-
-// ============================================================
-// CLOCK + ENTER KEY
-// ============================================================
-function updateClock() {
-  document.getElementById('clock').textContent = new Date().toLocaleTimeString('en-US',{hour12:false});
-}
-setInterval(updateClock, 1000);
-updateClock();
-
-document.getElementById('poke-search').addEventListener('keydown', e => {
-  if (e.key === 'Enter') lookupPokemon();
-});
-
-// INIT
-calcMasuda();
-calcIVchain();
-</script>
+<script src="js/mechanics.js"></script>
+<script src="js/api.js"></script>
+<script src="js/council.js"></script>
+<script src="js/bible.js"></script>
+<script src="js/app.js"></script>
 </body>
 </html>
